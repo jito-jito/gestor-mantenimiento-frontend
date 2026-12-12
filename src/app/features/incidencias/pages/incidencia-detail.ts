@@ -210,7 +210,8 @@ type Panel = 'assign' | 'submit' | 'reject' | 'cancel' | null;
           <li>
             <strong>{{ actionLabels[h.action] || h.action }}</strong>
             @if (h.toStatus && h.fromStatus !== h.toStatus) {
-              → {{ statusLabels[h.toStatus] }}
+              ({{ h.fromStatus ? statusLabels[h.fromStatus] + ' ' : '' }}→
+              {{ statusLabels[h.toStatus] }})
             }
             <span class="muted"> · {{ fmt(h.occurredAt) }}</span>
           </li>

@@ -69,13 +69,14 @@ export interface Option {
 
 export const TERMINAL: TicketStatus[] = ['CLOSED', 'CANCELLED'];
 
+/** History actions as events; the state change is shown next to them («Abierta → Asignada»). */
 export const ACTION_LABELS: Record<string, string> = {
-  CREATE: 'Creada',
-  UPDATE: 'Editada',
-  ASSIGN: 'Asignada',
-  START: 'Trabajo iniciado',
-  SUBMIT: 'Enviada a aprobación',
-  APPROVE: 'Cierre aprobado',
-  REJECT: 'Cierre rechazado',
-  CANCEL: 'Cancelada',
+  CREATE: 'Reporte',
+  UPDATE: 'Edición',
+  ASSIGN: 'Asignación de técnico',
+  START: 'Inicio del trabajo',
+  SUBMIT: 'Envío a aprobación',
+  APPROVE: 'Aprobación del cierre',
+  REJECT: 'Rechazo del cierre',
+  CANCEL: 'Cancelación',
 };
