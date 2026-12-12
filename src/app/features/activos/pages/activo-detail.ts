@@ -6,10 +6,11 @@ import { Problem } from '../../../shared/models/api';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { dateTimeCl } from '../../../shared/utils/format';
 import { AssetDocuments } from '../components/asset-documents';
+import { AssetSites } from '../components/asset-sites';
 import { AssetsApi } from '../data-access/assets-api';
 import { ASSET_STATUS_LABELS, Asset, AssetHistoryEntry, AssetStatus } from '../models/asset';
 
-type Tab = 'datos' | 'documentos' | 'historial';
+type Tab = 'datos' | 'sitios' | 'documentos' | 'historial';
 
 const OPERATION_LABELS: Record<string, string> = {
   CREATE: 'Registro',
@@ -20,7 +21,7 @@ const OPERATION_LABELS: Record<string, string> = {
 /** RF-01: asset record. ADMIN edits it (optimistic locking); ADMIN and AUDITOR see its history. */
 @Component({
   selector: 'app-activo-detail',
-  imports: [ReactiveFormsModule, RouterLink, ProblemAlert, AssetDocuments],
+  imports: [ReactiveFormsModule, RouterLink, ProblemAlert, AssetDocuments, AssetSites],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a routerLink="/activos" class="back">← Activos</a>
@@ -82,6 +83,9 @@ const OPERATION_LABELS: Record<string, string> = {
             </dl>
           }
         }
+        @case ('sitios') {
+          <app-asset-sites [assetId]="a.id" [active]="a.isActive" />
+        }
         @case ('documentos') {
           <app-asset-documents [assetId]="a.id" [active]="a.isActive" />
         }
@@ -133,6 +137,7 @@ export class ActivoDetail {
   protected readonly tabs = computed(() => {
     const tabs: { id: Tab; label: string }[] = [
       { id: 'datos', label: 'Datos' },
+      { id: 'sitios', label: 'Sitios' },
       { id: 'documentos', label: 'Documentos' },
     ];
     if (this.auth.hasRole('ADMIN', 'AUDITOR')) tabs.push({ id: 'historial', label: 'Historial' });

@@ -9,6 +9,7 @@ const placeholder = () =>
 /** Built features: menu path → lazy routes. The role rules come from NAV_ITEMS. */
 const FEATURES: Record<string, Route['loadChildren']> = {
   '/activos': () => import('./features/activos/activos.routes').then((m) => m.ACTIVOS_ROUTES),
+  '/sitios': () => import('./features/sitios/sitios.routes').then((m) => m.SITIOS_ROUTES),
 };
 
 const featureScreens: Routes = NAV_ITEMS.filter((item) => FEATURES[item.path]).map((item) => ({
