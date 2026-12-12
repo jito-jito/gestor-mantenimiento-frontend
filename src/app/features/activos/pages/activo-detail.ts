@@ -95,7 +95,10 @@ const OPERATION_LABELS: Record<string, string> = {
             @for (h of history(); track h.id) {
               <li>
                 <strong>{{ operationLabels[h.operation] }}</strong> · {{ fmt(h.occurredAt) }} ·
-                <span class="mono">{{ h.actorId }}</span>
+                {{ actorNames()[h.actorId] || h.actorId }}
+                @for (c of changes(h); track c) {
+                  <div class="muted">{{ c }}</div>
+                }
                 @if (h.operation === 'DEACTIVATE') {
                   <div class="muted">Motivo: {{ h.changeData['reason'] }}</div>
                 }
@@ -130,6 +133,7 @@ export class ActivoDetail {
 
   protected readonly asset = signal<Asset | null>(null);
   protected readonly history = signal<AssetHistoryEntry[]>([]);
+  protected readonly actorNames = signal<Record<string, string>>({});
   protected readonly error = signal<Problem | null>(null);
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
@@ -172,7 +176,31 @@ export class ActivoDetail {
         next: (h) => this.history.set([...h].reverse()),
         error: (p: Problem) => this.error.set(p),
       });
+      // Without access to the user list the history still shows, with the identity id.
+      this.api
+        .actorNames()
+        .subscribe({ next: (names) => this.actorNames.set(names), error: () => undefined });
     }
+  }
+
+  /** DEF-05: what each history entry changed, as «Campo: anterior → nuevo» (CP-20, CP-24). */
+  protected changes(h: AssetHistoryEntry): string[] {
+    const before = (h.changeData['before'] ?? {}) as Partial<Record<string, string>>;
+    const after = (h.changeData['after'] ?? {}) as Partial<Record<string, string>>;
+    const show = (field: string, value?: string) =>
+      field === 'status' && value ? this.statusLabels[value as AssetStatus] : (value ?? '—');
+    const fields: [string, string][] = [
+      ['name', 'Nombre'],
+      ['model', 'Modelo'],
+      ['status', 'Estado'],
+    ];
+    if (h.operation === 'CREATE') {
+      return [`Estado inicial: ${show('status', after['status'])}`];
+    }
+    if (h.operation !== 'UPDATE') return [];
+    return fields
+      .filter(([f]) => before[f] !== after[f])
+      .map(([f, label]) => `${label}: ${show(f, before[f])} → ${show(f, after[f])}`);
   }
 
   protected save(a: Asset): void {

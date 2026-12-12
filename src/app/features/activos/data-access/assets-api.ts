@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { Page } from '../../../shared/models/api';
 import { Asset, AssetHistoryEntry, CreateAssetRequest, UpdateAssetRequest } from '../models/asset';
@@ -45,6 +45,31 @@ export class AssetsApi {
 
   history(id: string): Observable<AssetHistoryEntry[]> {
     return this.http.get<AssetHistoryEntry[]>(`${this.baseUrl}/${id}/history`);
+  }
+
+  /**
+   * Names of the people who appear in a history (Maintenance Service, ADMIN and AUDITOR).
+   * The history keeps the identity id (Entra oid); this maps it to the display name.
+   */
+  actorNames(): Observable<Record<string, string>> {
+    const params = new HttpParams()
+      .set('limit', 100)
+      .set('offset', 0)
+      .set('includeInactive', 'true');
+    return this.http
+      .get<Page<{ entraOid: string | null; displayName: string }>>(
+        `${environment.apiBaseUrl}/v1/users`,
+        {
+          params,
+        },
+      )
+      .pipe(
+        map((p) =>
+          Object.fromEntries(
+            p.items.filter((u) => u.entraOid).map((u) => [u.entraOid as string, u.displayName]),
+          ),
+        ),
+      );
   }
 
   /** Logical deactivation ("Dar de baja"): the record and its history stay. */
