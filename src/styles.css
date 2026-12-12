@@ -354,3 +354,31 @@ a.button.primary:hover {
   flex-wrap: wrap;
   margin: 16px 0;
 }
+
+/* RF-04 indicators: plain bars with the value always written next to them. */
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+.bars {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(120px, 40%) 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.bars .bar {
+  display: block;
+  height: 12px;
+  min-width: 2px;
+  border-radius: 6px;
+  background: var(--color-link);
+}
