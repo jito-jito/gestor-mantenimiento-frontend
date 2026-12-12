@@ -5,10 +5,11 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { Problem } from '../../../shared/models/api';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { dateTimeCl } from '../../../shared/utils/format';
+import { AssetDocuments } from '../components/asset-documents';
 import { AssetsApi } from '../data-access/assets-api';
 import { ASSET_STATUS_LABELS, Asset, AssetHistoryEntry, AssetStatus } from '../models/asset';
 
-type Tab = 'datos' | 'historial';
+type Tab = 'datos' | 'documentos' | 'historial';
 
 const OPERATION_LABELS: Record<string, string> = {
   CREATE: 'Registro',
@@ -19,7 +20,7 @@ const OPERATION_LABELS: Record<string, string> = {
 /** RF-01: asset record. ADMIN edits it (optimistic locking); ADMIN and AUDITOR see its history. */
 @Component({
   selector: 'app-activo-detail',
-  imports: [ReactiveFormsModule, RouterLink, ProblemAlert],
+  imports: [ReactiveFormsModule, RouterLink, ProblemAlert, AssetDocuments],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a routerLink="/activos" class="back">← Activos</a>
@@ -81,6 +82,9 @@ const OPERATION_LABELS: Record<string, string> = {
             </dl>
           }
         }
+        @case ('documentos') {
+          <app-asset-documents [assetId]="a.id" [active]="a.isActive" />
+        }
         @case ('historial') {
           <app-problem-alert [problem]="error()" />
           <ol class="timeline card">
@@ -127,7 +131,10 @@ export class ActivoDetail {
   protected readonly saved = signal(false);
   protected readonly tab = signal<Tab>('datos');
   protected readonly tabs = computed(() => {
-    const tabs: { id: Tab; label: string }[] = [{ id: 'datos', label: 'Datos' }];
+    const tabs: { id: Tab; label: string }[] = [
+      { id: 'datos', label: 'Datos' },
+      { id: 'documentos', label: 'Documentos' },
+    ];
     if (this.auth.hasRole('ADMIN', 'AUDITOR')) tabs.push({ id: 'historial', label: 'Historial' });
     return tabs;
   });
