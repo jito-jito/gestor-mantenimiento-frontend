@@ -1,8 +1,20 @@
 # The official nginx image fills ${...} from the environment at startup
 # (only the variables defined there; nginx's own $variables stay as they are).
-# In Azure, API Management replaces these routes; locally they reach the containers.
+# Locally and on the EC2 instance these routes reach the containers on the Docker network.
+# In production API Gateway adds X-Origin-Verify with a shared secret; requests without it are
+# rejected, so nobody can skip HTTPS by calling the instance directly. With an empty secret
+# (local Docker) only requests without the header match, so everything works as before.
+map $http_x_origin_verify $origin_ok {
+  default 0;
+  "${ORIGIN_VERIFY_SECRET}" 1;
+}
+
 server {
   listen 80;
+
+  if ($origin_ok = 0) {
+    return 403;
+  }
   root /usr/share/nginx/html;
   index index.html;
 

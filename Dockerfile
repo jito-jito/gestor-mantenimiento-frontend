@@ -14,6 +14,7 @@ COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html
 RUN chmod -R a+rX /usr/share/nginx/html /etc/nginx/templates
 # NGINX_ENTRYPOINT_LOCAL_RESOLVERS makes the image export NGINX_LOCAL_RESOLVERS (the container's DNS).
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    ORIGIN_VERIFY_SECRET= \
     ASSET_SERVICE_URL=http://asset-service:3001 \
     MAINTENANCE_SERVICE_URL=http://maintenance-service:3002 \
     NOTIFICATION_SERVICE_URL=http://notification-service:3003
