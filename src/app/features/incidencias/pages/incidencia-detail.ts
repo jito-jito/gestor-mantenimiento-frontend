@@ -202,7 +202,7 @@ type Panel = 'assign' | 'submit' | 'reject' | 'cancel' | null;
         }
       }
 
-      <app-work-log-panel [ticketId]="t.id" [canWrite]="!terminal() && (isAdmin() || isMine())" />
+      <app-work-log-panel [ticketId]="t.id" [canWrite]="canLog()" />
 
       <h2>Historial</h2>
       <ol class="timeline">
@@ -265,6 +265,15 @@ export class IncidenciaDetail implements OnInit {
       !!this.myId() &&
       this.ticket()?.assignedTechnicianId === this.myId(),
   );
+  /**
+   * DEF-02: the technician writes the log while the incident is assigned or in progress; once it
+   * is sent for approval only an admin adds notes (the API applies the same rule).
+   */
+  protected readonly canLog = computed(() => {
+    const status = this.ticket()?.status;
+    if (!status || TERMINAL.includes(status)) return false;
+    return this.isAdmin() || (this.isMine() && (status === 'ASSIGNED' || status === 'IN_PROGRESS'));
+  });
   protected readonly terminal = computed(() => {
     const t = this.ticket();
     return !t || TERMINAL.includes(t.status);
