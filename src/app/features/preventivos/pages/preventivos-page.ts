@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { debounceTime, map, switchMap } from 'rxjs';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -99,6 +101,14 @@ type Tab = 'calendario' | 'planes';
             <input formControlName="name" placeholder="Cambio de filtros del compresor" />
           </label>
           @if (!editing()) {
+            <label>
+              Buscar activo
+              <input
+                type="search"
+                [formControl]="assetSearch"
+                placeholder="Código o nombre del activo"
+              />
+            </label>
             <label>
               Activo
               <select formControlName="assetId">
@@ -230,7 +240,21 @@ export class PreventivosPage {
     description: ['', Validators.maxLength(2000)],
   });
 
+  /** DEF-09: the asset picker shows 100 assets at most; the search box narrows it on the API. */
+  protected readonly assetSearch = this.fb.control('');
+
   constructor() {
+    this.assetSearch.valueChanges
+      .pipe(
+        debounceTime(300),
+        map((q) => q.trim()),
+        switchMap((q) => this.api.assetOptions(q || undefined)),
+        takeUntilDestroyed(),
+      )
+      .subscribe({
+        next: (a) => this.assets.set(a),
+        error: (p: Problem) => this.formError.set(p),
+      });
     this.loadExecutions();
   }
 
@@ -268,7 +292,7 @@ export class PreventivosPage {
       startDate: plan?.startDate ?? todayCl(),
       description: plan?.description ?? '',
     });
-    if (!this.assets().length) this.api.assetOptions().subscribe((a) => this.assets.set(a));
+    if (!this.assets().length) this.assetSearch.setValue('', { emitEvent: true });
     if (!this.technicians().length) {
       this.api.technicianOptions().subscribe((t) => this.technicians.set(t));
     }

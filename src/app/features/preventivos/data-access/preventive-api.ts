@@ -66,8 +66,10 @@ export class PreventiveApi {
     return this.http.get<{ id: string }>(`${this.api}/users/me`);
   }
 
-  assetOptions(): Observable<Option[]> {
-    const params = new HttpParams().set('limit', 100).set('offset', 0);
+  /** Active assets for a picker; `q` searches by code or name (the API returns 100 at most). */
+  assetOptions(q?: string): Observable<Option[]> {
+    let params = new HttpParams().set('limit', 100).set('offset', 0);
+    if (q) params = params.set('q', q);
     return this.http
       .get<Page<{ id: string; assetCode: string; name: string }>>(`${this.api}/assets`, { params })
       .pipe(map((p) => p.items.map((a) => ({ id: a.id, label: `${a.assetCode} · ${a.name}` }))));

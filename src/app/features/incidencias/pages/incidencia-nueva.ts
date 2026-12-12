@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { debounceTime, distinctUntilChanged, map, startWith, switchMap } from 'rxjs';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Problem } from '../../../shared/models/api';
@@ -21,6 +23,10 @@ import { Option, TicketPriority } from '../models/ticket';
       (ngSubmit)="save()"
       aria-label="Nueva incidencia"
     >
+      <label>
+        Buscar activo
+        <input type="search" [formControl]="assetSearch" placeholder="Código o nombre del activo" />
+      </label>
       <label>
         Activo
         <select formControlName="assetId">
@@ -81,6 +87,7 @@ export class IncidenciaNueva {
   protected readonly assets = signal<Option[]>([]);
   protected readonly saving = signal(false);
   protected readonly error = signal<Problem | null>(null);
+  protected readonly assetSearch = this.fb.control('');
   protected readonly form = this.fb.group({
     assetId: ['', Validators.required],
     priority: this.fb.control<TicketPriority>('NORMAL'),
@@ -89,10 +96,20 @@ export class IncidenciaNueva {
   });
 
   constructor() {
-    this.api.assetOptions().subscribe({
-      next: (a) => this.assets.set(a),
-      error: (p: Problem) => this.error.set(p),
-    });
+    // DEF-09: the picker shows 100 assets at most, so the search box narrows it on the API.
+    this.assetSearch.valueChanges
+      .pipe(
+        startWith(''),
+        debounceTime(300),
+        map((q) => q.trim()),
+        distinctUntilChanged(),
+        switchMap((q) => this.api.assetOptions(q || undefined)),
+        takeUntilDestroyed(),
+      )
+      .subscribe({
+        next: (a) => this.assets.set(a),
+        error: (p: Problem) => this.error.set(p),
+      });
   }
 
   protected save(): void {
