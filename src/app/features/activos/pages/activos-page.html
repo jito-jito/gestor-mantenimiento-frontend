@@ -54,7 +54,7 @@
   </form>
 }
 
-<form class="toolbar" (ngSubmit)="load()" role="search">
+<form class="toolbar" (submit)="$event.preventDefault(); load()" role="search">
   <label class="sr-only" for="asset-search">Buscar activos</label>
   <input
     id="asset-search"

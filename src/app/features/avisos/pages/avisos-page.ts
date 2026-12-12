@@ -72,7 +72,7 @@ type Tab = 'avisos' | 'cola';
     }
 
     @if (tab() === 'avisos') {
-      <form class="toolbar" (ngSubmit)="load()" role="search">
+      <form class="toolbar" (submit)="$event.preventDefault(); load()" role="search">
         <label class="sr-only" for="notice-search">Buscar</label>
         <input
           id="notice-search"

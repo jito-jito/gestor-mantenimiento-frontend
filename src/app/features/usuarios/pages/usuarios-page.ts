@@ -60,7 +60,7 @@ type LoadState = 'loading' | 'ready' | 'error';
       </form>
     }
 
-    <form class="toolbar" (ngSubmit)="load()" role="search">
+    <form class="toolbar" (submit)="$event.preventDefault(); load()" role="search">
       <label class="sr-only" for="user-search">Buscar usuarios</label>
       <input id="user-search" [formControl]="search" placeholder="Buscar por nombre o correo" />
       <label class="sr-only" for="user-role">Rol</label>

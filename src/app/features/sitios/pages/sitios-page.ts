@@ -51,7 +51,7 @@ type LoadState = 'loading' | 'ready' | 'error';
       </form>
     }
 
-    <form class="toolbar" (ngSubmit)="load()" role="search">
+    <form class="toolbar" (submit)="$event.preventDefault(); load()" role="search">
       <label class="sr-only" for="site-search">Buscar sitios</label>
       <input id="site-search" [formControl]="search" placeholder="Buscar por código o nombre" />
       <button type="submit">Buscar</button>

@@ -62,7 +62,7 @@ type LoadState = 'loading' | 'ready' | 'error';
       </form>
     }
 
-    <form class="toolbar" (ngSubmit)="load()" role="search">
+    <form class="toolbar" (submit)="$event.preventDefault(); load()" role="search">
       <label class="sr-only" for="part-search">Buscar repuestos</label>
       <input id="part-search" [formControl]="search" placeholder="Buscar por código o nombre" />
       <label class="check">
