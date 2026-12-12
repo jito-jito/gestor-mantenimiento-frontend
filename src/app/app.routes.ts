@@ -21,6 +21,7 @@ const FEATURES: Record<string, Route['loadChildren']> = {
     import('./features/repuestos/repuestos.routes').then((m) => m.REPUESTOS_ROUTES),
   '/usuarios': () => import('./features/usuarios/usuarios.routes').then((m) => m.USUARIOS_ROUTES),
   '/reportes': () => import('./features/reportes/reportes.routes').then((m) => m.REPORTES_ROUTES),
+  '/avisos': () => import('./features/avisos/avisos.routes').then((m) => m.AVISOS_ROUTES),
 };
 
 const featureScreens: Routes = NAV_ITEMS.filter((item) => FEATURES[item.path]).map((item) => ({
