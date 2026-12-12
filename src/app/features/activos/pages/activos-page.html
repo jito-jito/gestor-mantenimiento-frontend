@@ -95,7 +95,9 @@
           <tbody>
             @for (asset of assets(); track asset.id) {
               <tr>
-                <td class="mono">{{ asset.assetCode }}</td>
+                <td class="mono">
+                  <a [routerLink]="['/activos', asset.id]">{{ asset.assetCode }}</a>
+                </td>
                 <td>{{ asset.name }}</td>
                 <td>{{ asset.model }}</td>
                 <td>

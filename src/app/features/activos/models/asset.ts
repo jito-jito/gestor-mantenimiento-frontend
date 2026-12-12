@@ -33,3 +33,13 @@ export interface UpdateAssetRequest {
   /** Optimistic locking: the version the user edited. */
   version: number;
 }
+
+export interface AssetHistoryEntry {
+  id: string;
+  assetId: string;
+  operation: 'CREATE' | 'UPDATE' | 'DEACTIVATE';
+  changeData: Record<string, unknown>;
+  actorId: string;
+  requestId: string | null;
+  occurredAt: string;
+}

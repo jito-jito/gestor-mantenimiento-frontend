@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { Page } from '../../../shared/models/api';
-import { Asset, CreateAssetRequest, UpdateAssetRequest } from '../models/asset';
+import { Asset, AssetHistoryEntry, CreateAssetRequest, UpdateAssetRequest } from '../models/asset';
 
 export interface AssetQuery {
   q?: string;
@@ -41,6 +41,10 @@ export class AssetsApi {
 
   update(id: string, body: UpdateAssetRequest): Observable<Asset> {
     return this.http.put<Asset>(`${this.baseUrl}/${id}`, body);
+  }
+
+  history(id: string): Observable<AssetHistoryEntry[]> {
+    return this.http.get<AssetHistoryEntry[]>(`${this.baseUrl}/${id}/history`);
   }
 
   /** Logical deactivation ("Dar de baja"): the record and its history stay. */

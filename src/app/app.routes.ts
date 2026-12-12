@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 import { authGuard, homeRedirectGuard, roleGuard } from './core/auth/role.guard';
 import { NAV_ITEMS } from './core/layout/nav-items';
 import { Role } from './shared/models/api';
@@ -6,8 +6,19 @@ import { Role } from './shared/models/api';
 const placeholder = () =>
   import('./features/en-construccion/en-construccion').then((m) => m.EnConstruccion);
 
+/** Built features: menu path → lazy routes. The role rules come from NAV_ITEMS. */
+const FEATURES: Record<string, Route['loadChildren']> = {
+  '/activos': () => import('./features/activos/activos.routes').then((m) => m.ACTIVOS_ROUTES),
+};
+
+const featureScreens: Routes = NAV_ITEMS.filter((item) => FEATURES[item.path]).map((item) => ({
+  path: item.path.slice(1),
+  canActivate: [roleGuard(...(item.roles as Role[]))],
+  loadChildren: FEATURES[item.path],
+}));
+
 /** Screens of the navigation map that are still placeholders, protected by the same role rules. */
-const pendingScreens = NAV_ITEMS.filter((item) => item.path !== '/activos').map((item) => ({
+const pendingScreens = NAV_ITEMS.filter((item) => !FEATURES[item.path]).map((item) => ({
   path: item.path.slice(1),
   canActivate: [roleGuard(...(item.roles as Role[]))],
   loadComponent: placeholder,
@@ -22,12 +33,7 @@ export const routes: Routes = [
     loadComponent: () => import('./core/layout/shell').then((m) => m.Shell),
     children: [
       { path: '', pathMatch: 'full', canActivate: [homeRedirectGuard], children: [] },
-      {
-        path: 'activos',
-        canActivate: [roleGuard('ADMIN', 'TECHNICIAN', 'AUDITOR')],
-        loadChildren: () =>
-          import('./features/activos/activos.routes').then((m) => m.ACTIVOS_ROUTES),
-      },
+      ...featureScreens,
       ...pendingScreens,
       {
         path: 'acceso-denegado',
