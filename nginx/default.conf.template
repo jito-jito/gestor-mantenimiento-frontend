@@ -11,18 +11,27 @@ server {
     return 403;
   }
   root /usr/share/nginx/html;
+  # Technical documents (RF-09) up to 8 MB plus the multipart envelope.
+  client_max_body_size 9m;
   index index.html;
 
   # Resolve the service names on each request, not only at startup, so the SPA still starts
   # when a service is down (that route answers 502 until the service is back).
   resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
 
-  location /api/v1/assets        { set $upstream ${ASSET_SERVICE_URL};        rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
-  location /api/v1/sites         { set $upstream ${ASSET_SERVICE_URL};        rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
-  location /api/v1/spare-parts   { set $upstream ${ASSET_SERVICE_URL};        rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
-  location /api/v1/tickets       { set $upstream ${MAINTENANCE_SERVICE_URL};  rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
-  location /api/v1/users         { set $upstream ${MAINTENANCE_SERVICE_URL};  rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
-  location /api/v1/notifications { set $upstream ${NOTIFICATION_SERVICE_URL}; rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
+  location /api/v1/assets                { set $upstream ${ASSET_SERVICE_URL};        rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
+  location /api/v1/sites                 { set $upstream ${ASSET_SERVICE_URL};        rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
+  location /api/v1/spare-parts           { set $upstream ${ASSET_SERVICE_URL};        rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
+  location /api/v1/audit/assets          { set $upstream ${ASSET_SERVICE_URL};        rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
+  location /api/v1/tickets               { set $upstream ${MAINTENANCE_SERVICE_URL};  rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
+  location /api/v1/users                 { set $upstream ${MAINTENANCE_SERVICE_URL};  rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
+  location /api/v1/work-logs             { set $upstream ${MAINTENANCE_SERVICE_URL};  rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
+  location /api/v1/preventive-plans      { set $upstream ${MAINTENANCE_SERVICE_URL};  rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
+  location /api/v1/preventive-executions { set $upstream ${MAINTENANCE_SERVICE_URL};  rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
+  location /api/v1/reports               { set $upstream ${MAINTENANCE_SERVICE_URL};  rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
+  location /api/v1/notice-requests       { set $upstream ${MAINTENANCE_SERVICE_URL};  rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
+  location /api/v1/audit/tickets         { set $upstream ${MAINTENANCE_SERVICE_URL};  rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
+  location /api/v1/notifications         { set $upstream ${NOTIFICATION_SERVICE_URL}; rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
 
   # Runtime settings for the SPA (sign-in mode and the public Entra ids), from the container's
   # environment, so the same image runs with the demo login locally and Entra ID on AWS.

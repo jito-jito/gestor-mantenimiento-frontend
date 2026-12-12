@@ -2,16 +2,92 @@
   "/api/v1/assets": {
     "target": "http://localhost:3001",
     "secure": false,
-    "pathRewrite": { "^/api": "" }
+    "pathRewrite": {
+      "^/api": ""
+    }
+  },
+  "/api/v1/sites": {
+    "target": "http://localhost:3001",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    }
+  },
+  "/api/v1/spare-parts": {
+    "target": "http://localhost:3001",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    }
+  },
+  "/api/v1/audit/assets": {
+    "target": "http://localhost:3001",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    }
   },
   "/api/v1/tickets": {
     "target": "http://localhost:3002",
     "secure": false,
-    "pathRewrite": { "^/api": "" }
+    "pathRewrite": {
+      "^/api": ""
+    }
+  },
+  "/api/v1/users": {
+    "target": "http://localhost:3002",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    }
+  },
+  "/api/v1/work-logs": {
+    "target": "http://localhost:3002",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    }
+  },
+  "/api/v1/preventive-plans": {
+    "target": "http://localhost:3002",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    }
+  },
+  "/api/v1/preventive-executions": {
+    "target": "http://localhost:3002",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    }
+  },
+  "/api/v1/reports": {
+    "target": "http://localhost:3002",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    }
+  },
+  "/api/v1/notice-requests": {
+    "target": "http://localhost:3002",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    }
+  },
+  "/api/v1/audit/tickets": {
+    "target": "http://localhost:3002",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    }
   },
   "/api/v1/notifications": {
     "target": "http://localhost:3003",
     "secure": false,
-    "pathRewrite": { "^/api": "" }
+    "pathRewrite": {
+      "^/api": ""
+    }
   }
 }

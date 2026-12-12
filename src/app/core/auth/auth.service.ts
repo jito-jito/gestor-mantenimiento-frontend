@@ -8,12 +8,28 @@ export interface SessionUser {
   id: string;
   displayName: string;
   role: Role;
+  email?: string;
 }
 
 const DEMO_USERS: Record<Role, SessionUser> = {
-  ADMIN: { id: 'demo-admin', displayName: 'Ana Rojas', role: 'ADMIN' },
-  TECHNICIAN: { id: 'demo-tech', displayName: 'Luis Pérez', role: 'TECHNICIAN' },
-  AUDITOR: { id: 'demo-auditor', displayName: 'Carla Soto', role: 'AUDITOR' },
+  ADMIN: {
+    id: 'demo-admin',
+    displayName: 'Ana Rojas',
+    role: 'ADMIN',
+    email: 'ana.rojas@demo.local',
+  },
+  TECHNICIAN: {
+    id: 'demo-tech',
+    displayName: 'Luis Pérez',
+    role: 'TECHNICIAN',
+    email: 'luis.perez@demo.local',
+  },
+  AUDITOR: {
+    id: 'demo-auditor',
+    displayName: 'Carla Soto',
+    role: 'AUDITOR',
+    email: 'carla.soto@demo.local',
+  },
 };
 
 /** Most privileged first: a user with several App Roles gets the first one listed. */

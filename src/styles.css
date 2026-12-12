@@ -198,3 +198,116 @@ th {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Priority and status chips: colour always goes with text (CLAUDE.md, UI y diseño). */
+.chip[data-priority='EMERGENCY'] {
+  background: #fde8e7;
+  color: #a11a12;
+}
+.chip[data-priority='URGENT'] {
+  background: #fff1df;
+  color: #8a3b00;
+}
+.chip[data-ticket='OPEN'] {
+  background: #e7eefd;
+  color: #1e40af;
+}
+.chip[data-ticket='ASSIGNED'] {
+  background: #eee9fb;
+  color: #5b21b6;
+}
+.chip[data-ticket='IN_PROGRESS'],
+.chip[data-exec='IN_PROGRESS'] {
+  background: #e0f2fe;
+  color: #075985;
+}
+.chip[data-ticket='PENDING_APPROVAL'],
+.chip[data-notice='pending'],
+.chip[data-notice='PENDING'] {
+  background: #fef3c7;
+  color: #854d0e;
+}
+.chip[data-ticket='CLOSED'],
+.chip[data-exec='DONE'],
+.chip[data-notice='sent'],
+.chip[data-notice='DELIVERED'] {
+  background: #e3f4ea;
+  color: #166534;
+}
+.chip[data-exec='OVERDUE'],
+.chip[data-notice='failed'],
+.chip[data-notice='FAILED'],
+.chip[data-notice='uncertain'],
+.chip[data-low='true'] {
+  background: #fde8e7;
+  color: #a11a12;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.stat {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.stat strong {
+  display: block;
+  font-family: var(--font-title);
+  font-size: 1.6rem;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--color-border);
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+.tabs button {
+  border: none;
+  background: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.tabs button[aria-selected='true'] {
+  border-bottom-color: var(--color-accent);
+  font-weight: 600;
+}
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 24px;
+  margin: 0;
+}
+.details dt {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+.details dd {
+  margin: 0 0 8px;
+}
+.timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.timeline li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+textarea {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  min-height: 90px;
+  width: 100%;
+}
+.back {
+  display: inline-block;
+  margin-bottom: 8px;
+}

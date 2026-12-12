@@ -48,7 +48,17 @@ export const demoRoleInterceptor: HttpInterceptorFn = (req, next) => {
   if (auth.mode !== 'demo' || !user) {
     return next(req);
   }
-  return next(req.clone({ setHeaders: { 'X-Demo-Role': user.role, 'X-Demo-User': user.id } }));
+  return next(
+    req.clone({
+      setHeaders: {
+        'X-Demo-Role': user.role,
+        'X-Demo-User': user.id,
+        // Header values must be ASCII: the name travels URI-encoded.
+        'X-Demo-Name': encodeURIComponent(user.displayName),
+        'X-Demo-Email': user.email ?? '',
+      },
+    }),
+  );
 };
 
 const FALLBACK_TITLES: Record<number, string> = {
