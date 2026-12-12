@@ -10,6 +10,8 @@ const placeholder = () =>
 const FEATURES: Record<string, Route['loadChildren']> = {
   '/activos': () => import('./features/activos/activos.routes').then((m) => m.ACTIVOS_ROUTES),
   '/sitios': () => import('./features/sitios/sitios.routes').then((m) => m.SITIOS_ROUTES),
+  '/repuestos': () =>
+    import('./features/repuestos/repuestos.routes').then((m) => m.REPUESTOS_ROUTES),
 };
 
 const featureScreens: Routes = NAV_ITEMS.filter((item) => FEATURES[item.path]).map((item) => ({
