@@ -123,6 +123,8 @@ const OPERATION_LABELS: Record<string, string> = {
 export class WorkLogPanel implements OnInit {
   readonly ticketId = input<string>();
   readonly executionId = input<string>();
+  /** Asset record: every log of the asset, from incidents, preventive work or the asset itself. */
+  readonly assetId = input<string>();
   /** Whether the current user can add and edit entries (state and role, decided by the parent). */
   readonly canWrite = input(false);
 
@@ -154,6 +156,8 @@ export class WorkLogPanel implements OnInit {
     const executionId = this.executionId();
     if (ticketId) params = params.set('ticketId', ticketId);
     if (executionId) params = params.set('executionId', executionId);
+    const assetId = this.assetId();
+    if (assetId) params = params.set('assetId', assetId);
     this.http.get<Page<WorkLog>>(this.baseUrl, { params }).subscribe({
       next: (p) => this.logs.set(p.items),
       error: (p: Problem) => this.error.set(p),
@@ -192,6 +196,7 @@ export class WorkLogPanel implements OnInit {
           {
             ticketId: this.ticketId(),
             executionId: this.executionId(),
+            assetId: this.ticketId() || this.executionId() ? undefined : this.assetId(),
             description: v.description.trim(),
             minutesSpent,
           },

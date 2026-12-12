@@ -7,10 +7,11 @@ import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { dateTimeCl } from '../../../shared/utils/format';
 import { AssetDocuments } from '../components/asset-documents';
 import { AssetSites } from '../components/asset-sites';
+import { WorkLogPanel } from '../../../shared/work-logs/work-log-panel';
 import { AssetsApi } from '../data-access/assets-api';
 import { ASSET_STATUS_LABELS, Asset, AssetHistoryEntry, AssetStatus } from '../models/asset';
 
-type Tab = 'datos' | 'sitios' | 'documentos' | 'historial';
+type Tab = 'datos' | 'sitios' | 'documentos' | 'bitacoras' | 'historial';
 
 const OPERATION_LABELS: Record<string, string> = {
   CREATE: 'Registro',
@@ -21,7 +22,14 @@ const OPERATION_LABELS: Record<string, string> = {
 /** RF-01: asset record. ADMIN edits it (optimistic locking); ADMIN and AUDITOR see its history. */
 @Component({
   selector: 'app-activo-detail',
-  imports: [ReactiveFormsModule, RouterLink, ProblemAlert, AssetDocuments, AssetSites],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ProblemAlert,
+    AssetDocuments,
+    AssetSites,
+    WorkLogPanel,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a routerLink="/activos" class="back">← Activos</a>
@@ -89,6 +97,9 @@ const OPERATION_LABELS: Record<string, string> = {
         @case ('documentos') {
           <app-asset-documents [assetId]="a.id" [active]="a.isActive" />
         }
+        @case ('bitacoras') {
+          <app-work-log-panel [assetId]="a.id" [canWrite]="canManage() && a.isActive" />
+        }
         @case ('historial') {
           <app-problem-alert [problem]="error()" />
           <ol class="timeline card">
@@ -143,6 +154,7 @@ export class ActivoDetail {
       { id: 'datos', label: 'Datos' },
       { id: 'sitios', label: 'Sitios' },
       { id: 'documentos', label: 'Documentos' },
+      { id: 'bitacoras', label: 'Bitácoras' },
     ];
     if (this.auth.hasRole('ADMIN', 'AUDITOR')) tabs.push({ id: 'historial', label: 'Historial' });
     return tabs;
