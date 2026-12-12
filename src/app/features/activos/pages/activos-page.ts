@@ -33,6 +33,7 @@ export class ActivosPage {
   protected readonly deactivating = signal<Asset | null>(null);
 
   protected readonly search = this.fb.control('');
+  protected readonly statusFilter = this.fb.control<AssetStatus | ''>('');
   protected readonly form = this.fb.group({
     assetCode: ['', [Validators.required, Validators.maxLength(30)]],
     name: ['', [Validators.required, Validators.maxLength(120)]],
@@ -47,17 +48,22 @@ export class ActivosPage {
 
   protected load(): void {
     this.state.set('loading');
-    this.api.list({ q: this.search.value.trim() || undefined }).subscribe({
-      next: (page) => {
-        this.assets.set(page.items);
-        this.total.set(page.total);
-        this.state.set('ready');
-      },
-      error: (problem: Problem) => {
-        this.loadError.set(problem);
-        this.state.set('error');
-      },
-    });
+    this.api
+      .list({
+        q: this.search.value.trim() || undefined,
+        status: this.statusFilter.value || undefined,
+      })
+      .subscribe({
+        next: (page) => {
+          this.assets.set(page.items);
+          this.total.set(page.total);
+          this.state.set('ready');
+        },
+        error: (problem: Problem) => {
+          this.loadError.set(problem);
+          this.state.set('error');
+        },
+      });
   }
 
   protected create(): void {

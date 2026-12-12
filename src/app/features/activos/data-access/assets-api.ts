@@ -3,11 +3,18 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { Page } from '../../../shared/models/api';
-import { Asset, AssetHistoryEntry, CreateAssetRequest, UpdateAssetRequest } from '../models/asset';
+import {
+  Asset,
+  AssetHistoryEntry,
+  AssetStatus,
+  CreateAssetRequest,
+  UpdateAssetRequest,
+} from '../models/asset';
 
 export interface AssetQuery {
   q?: string;
   includeInactive?: boolean;
+  status?: AssetStatus;
   limit?: number;
   offset?: number;
 }
@@ -22,6 +29,9 @@ export class AssetsApi {
     let params = new HttpParams().set('limit', query.limit ?? 50).set('offset', query.offset ?? 0);
     if (query.q) {
       params = params.set('q', query.q);
+    }
+    if (query.status) {
+      params = params.set('status', query.status);
     }
     if (query.includeInactive) {
       params = params.set('includeInactive', 'true');

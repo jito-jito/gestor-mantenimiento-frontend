@@ -61,6 +61,13 @@
     [formControl]="search"
     placeholder="Buscar por código, nombre o modelo"
   />
+  <label class="sr-only" for="asset-status">Estado</label>
+  <select id="asset-status" [formControl]="statusFilter" (change)="load()">
+    <option value="">Todos los estados</option>
+    @for (status of statuses; track status) {
+      <option [value]="status">{{ statusLabels[status] }}</option>
+    }
+  </select>
   <button type="submit">Buscar</button>
 </form>
 
