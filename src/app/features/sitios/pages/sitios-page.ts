@@ -4,7 +4,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { Problem } from '../../../shared/models/api';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { SitesApi } from '../data-access/sites-api';
-import { Site } from '../models/site';
+import { Site, SiteAsset } from '../models/site';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -73,6 +73,7 @@ type LoadState = 'loading' | 'ready' | 'error';
                 <th scope="col">Código</th>
                 <th scope="col">Nombre</th>
                 <th scope="col">Dirección</th>
+                <th scope="col">Activos</th>
                 @if (canManage()) {
                   <th scope="col"><span class="sr-only">Acciones</span></th>
                 }
@@ -84,6 +85,16 @@ type LoadState = 'loading' | 'ready' | 'error';
                   <td class="mono">{{ site.siteCode }}</td>
                   <td>{{ site.name }}</td>
                   <td>{{ site.address || '—' }}</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="link"
+                      [attr.aria-expanded]="expanded() === site.id"
+                      (click)="toggleAssets(site)"
+                    >
+                      {{ expanded() === site.id ? 'Ocultar' : 'Ver activos' }}
+                    </button>
+                  </td>
                   @if (canManage()) {
                     <td>
                       <button type="button" class="link" (click)="openForm(site)">Editar</button>
@@ -93,9 +104,22 @@ type LoadState = 'loading' | 'ready' | 'error';
                     </td>
                   }
                 </tr>
+                @if (expanded() === site.id) {
+                  <tr>
+                    <td [attr.colspan]="canManage() ? 5 : 4">
+                      @for (a of siteAssets(); track a.id) {
+                        <span class="chip"
+                          ><span class="mono">{{ a.assetCode }}</span> {{ a.name }}</span
+                        >
+                      } @empty {
+                        <span class="muted">Este sitio no tiene activos vinculados.</span>
+                      }
+                    </td>
+                  </tr>
+                }
               } @empty {
                 <tr>
-                  <td [attr.colspan]="canManage() ? 4 : 3" class="muted">
+                  <td [attr.colspan]="canManage() ? 5 : 4" class="muted">
                     No hay sitios registrados.
                   </td>
                 </tr>
@@ -143,6 +167,8 @@ export class SitiosPage {
   protected readonly showForm = signal(false);
   protected readonly editing = signal<Site | null>(null);
   protected readonly deactivating = signal<Site | null>(null);
+  protected readonly expanded = signal<string | null>(null);
+  protected readonly siteAssets = signal<SiteAsset[]>([]);
 
   protected readonly search = this.fb.control('');
   protected readonly form = this.fb.group({
@@ -214,6 +240,20 @@ export class SitiosPage {
         this.formError.set(p);
         if (p.status === 409 && site) this.load();
       },
+    });
+  }
+
+  /** DEF-08 / CP-58: each site lists the assets installed there. */
+  protected toggleAssets(site: Site): void {
+    if (this.expanded() === site.id) {
+      this.expanded.set(null);
+      return;
+    }
+    this.siteAssets.set([]);
+    this.expanded.set(site.id);
+    this.api.assets(site.id).subscribe({
+      next: (a) => this.siteAssets.set(a),
+      error: (p: Problem) => this.loadError.set(p),
     });
   }
 

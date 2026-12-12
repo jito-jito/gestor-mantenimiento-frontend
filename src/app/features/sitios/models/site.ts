@@ -24,3 +24,11 @@ export interface UpdateSiteRequest {
   address?: string;
   version: number;
 }
+
+/** Asset installed at a site (GET /v1/sites/{id}/assets). */
+export interface SiteAsset {
+  id: string;
+  assetCode: string;
+  name: string;
+  status: string;
+}
