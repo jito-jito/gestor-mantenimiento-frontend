@@ -14,6 +14,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { Problem } from '../../../shared/models/api';
 import { PRIORITY_LABELS, TICKET_STATUS_LABELS } from '../../../shared/models/labels';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
+import { WorkLogPanel } from '../../../shared/work-logs/work-log-panel';
 import { dateTimeCl } from '../../../shared/utils/format';
 import { TicketsApi } from '../data-access/tickets-api';
 import {
@@ -33,7 +34,7 @@ type Panel = 'assign' | 'submit' | 'reject' | 'cancel' | null;
  */
 @Component({
   selector: 'app-incidencia-detail',
-  imports: [ReactiveFormsModule, RouterLink, ProblemAlert],
+  imports: [ReactiveFormsModule, RouterLink, ProblemAlert, WorkLogPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="back" routerLink="/incidencias">← Incidencias</a>
@@ -200,6 +201,8 @@ type Panel = 'assign' | 'submit' | 'reject' | 'cancel' | null;
           </section>
         }
       }
+
+      <app-work-log-panel [ticketId]="t.id" [canWrite]="!terminal() && (isAdmin() || isMine())" />
 
       <h2>Historial</h2>
       <ol class="timeline">
