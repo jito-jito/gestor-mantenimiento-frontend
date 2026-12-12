@@ -4,13 +4,15 @@ import { Problem, ROLE_LABELS, Role } from '../../../shared/models/api';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { dateTimeCl } from '../../../shared/utils/format';
 import { UsersApi } from '../data-access/users-api';
-import { PlatformUser } from '../models/user';
+import { CreatedUser, PlatformUser } from '../models/user';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
 /**
  * RF-06: users of the platform (ADMIN). Sign-in is with Entra ID; this record holds the role used
  * for assignment and notices. Users who sign in for the first time are registered automatically.
+ * With the directory integration on, creating a user invites the e-mail to Entra ID with its role,
+ * and changing the role moves it there too.
  */
 @Component({
   selector: 'app-usuarios-page',
@@ -22,9 +24,13 @@ type LoadState = 'loading' | 'ready' | 'error';
       <button type="button" class="primary" (click)="openForm(null)">Nuevo usuario</button>
     </header>
     <p class="muted">
-      El ingreso es con la cuenta institucional (Entra ID). Quien entra por primera vez queda
-      registrado con el rol que trae su cuenta.
+      El ingreso es con Microsoft Entra ID. Al crear un usuario se le envía una invitación a su
+      correo con el rol elegido; al aceptarla puede ingresar. Los cambios de rol aplican la próxima
+      vez que la persona inicia sesión.
     </p>
+    @if (notice()) {
+      <p class="card" role="status">{{ notice() }}</p>
+    }
 
     @if (showForm()) {
       <form class="card form-grid" [formGroup]="form" (ngSubmit)="save()" aria-label="Usuario">
@@ -155,6 +161,7 @@ export class UsuariosPage {
   protected readonly users = signal<PlatformUser[]>([]);
   protected readonly loadError = signal<Problem | null>(null);
   protected readonly formError = signal<Problem | null>(null);
+  protected readonly notice = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly showForm = signal(false);
   protected readonly editing = signal<PlatformUser | null>(null);
@@ -192,6 +199,7 @@ export class UsuariosPage {
   protected openForm(user: PlatformUser | null): void {
     this.editing.set(user);
     this.formError.set(null);
+    this.notice.set(null);
     this.form.reset({
       email: user?.email ?? '',
       displayName: user?.displayName ?? '',
@@ -219,9 +227,10 @@ export class UsuariosPage {
     this.saving.set(true);
     this.formError.set(null);
     request.subscribe({
-      next: () => {
+      next: (saved: CreatedUser) => {
         this.saving.set(false);
         this.showForm.set(false);
+        this.notice.set(this.savedMessage(saved, user));
         this.load();
       },
       error: (p: Problem) => {
@@ -250,5 +259,22 @@ export class UsuariosPage {
       },
       error: (p: Problem) => this.loadError.set(p),
     });
+  }
+
+  private savedMessage(saved: CreatedUser, before: PlatformUser | null): string {
+    const role = this.roleLabels[saved.role];
+    if (before) {
+      return before.role === saved.role
+        ? `Se guardaron los cambios de ${saved.displayName}.`
+        : `${saved.displayName} ahora es ${role}. El cambio aplica la próxima vez que inicie sesión.`;
+    }
+    switch (saved.directory) {
+      case 'invited':
+        return `Se envió una invitación a ${saved.email}. Al aceptarla podrá ingresar como ${role}.`;
+      case 'existing':
+        return `${saved.email} ya tenía cuenta en Entra ID: se le asignó el rol ${role}.`;
+      default:
+        return `Usuario registrado. Podrá ingresar cuando tenga cuenta y rol asignado en Entra ID.`;
+    }
   }
 }

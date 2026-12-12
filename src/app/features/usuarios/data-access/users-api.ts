@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { Page, Role } from '../../../shared/models/api';
-import { CreateUserRequest, PlatformUser, UpdateUserRequest } from '../models/user';
+import { CreatedUser, CreateUserRequest, PlatformUser, UpdateUserRequest } from '../models/user';
 
 /** HTTP client for /v1/users (Maintenance Service). */
 @Injectable({ providedIn: 'root' })
@@ -19,8 +19,8 @@ export class UsersApi {
     return this.http.get<Page<PlatformUser>>(this.baseUrl, { params });
   }
 
-  create(body: CreateUserRequest): Observable<PlatformUser> {
-    return this.http.post<PlatformUser>(this.baseUrl, body, {
+  create(body: CreateUserRequest): Observable<CreatedUser> {
+    return this.http.post<CreatedUser>(this.baseUrl, body, {
       headers: { 'Idempotency-Key': crypto.randomUUID() },
     });
   }

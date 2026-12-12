@@ -25,3 +25,10 @@ export interface UpdateUserRequest {
   role: Role;
   version: number;
 }
+
+/** What the Maintenance Service did in Entra ID when the user was registered. */
+export type DirectoryStatus = 'invited' | 'existing' | 'disabled';
+
+export interface CreatedUser extends PlatformUser {
+  directory?: DirectoryStatus;
+}
