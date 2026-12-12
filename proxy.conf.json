@@ -1,0 +1,17 @@
+{
+  "/api/v1/assets": {
+    "target": "http://localhost:3001",
+    "secure": false,
+    "pathRewrite": { "^/api": "" }
+  },
+  "/api/v1/tickets": {
+    "target": "http://localhost:3002",
+    "secure": false,
+    "pathRewrite": { "^/api": "" }
+  },
+  "/api/v1/notifications": {
+    "target": "http://localhost:3003",
+    "secure": false,
+    "pathRewrite": { "^/api": "" }
+  }
+}

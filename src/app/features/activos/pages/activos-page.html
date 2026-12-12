@@ -1,0 +1,138 @@
+<header class="page-header">
+  <h1>Activos</h1>
+  @if (canManage()) {
+    <button type="button" class="primary" (click)="showForm.set(!showForm())">
+      {{ showForm() ? 'Cerrar formulario' : 'Nuevo activo' }}
+    </button>
+  }
+</header>
+
+@if (showForm()) {
+  <form class="card form-grid" [formGroup]="form" (ngSubmit)="create()" aria-label="Nuevo activo">
+    <label>
+      Código
+      <input formControlName="assetCode" placeholder="ACT-0012" class="mono" />
+      @if (form.controls.assetCode.touched && form.controls.assetCode.invalid) {
+        <span class="field-error">Ingresa un código de hasta 30 caracteres.</span>
+      }
+    </label>
+    <label>
+      Nombre
+      <input formControlName="name" placeholder="Compresor de aire 2" />
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <span class="field-error">Ingresa el nombre del activo.</span>
+      }
+    </label>
+    <label>
+      Modelo
+      <input formControlName="model" placeholder="Atlas Copco GA 37" />
+      @if (form.controls.model.touched && form.controls.model.invalid) {
+        <span class="field-error">Ingresa el modelo.</span>
+      }
+    </label>
+    <label>
+      Estado
+      <select formControlName="status">
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ statusLabels[status] }}</option>
+        }
+      </select>
+    </label>
+    @if (formError(); as problem) {
+      <p class="alert" role="alert">
+        {{ problem.title }}{{ problem.detail ? ': ' + problem.detail : '' }}
+        @if (problem.requestId) {
+          <span class="mono"> (ref. {{ problem.requestId }})</span>
+        }
+      </p>
+    }
+    <div class="actions">
+      <button type="submit" class="primary" [disabled]="saving()">
+        {{ saving() ? 'Guardando…' : 'Guardar activo' }}
+      </button>
+    </div>
+  </form>
+}
+
+<form class="toolbar" (ngSubmit)="load()" role="search">
+  <label class="sr-only" for="asset-search">Buscar activos</label>
+  <input
+    id="asset-search"
+    [formControl]="search"
+    placeholder="Buscar por código, nombre o modelo"
+  />
+  <button type="submit">Buscar</button>
+</form>
+
+@switch (state()) {
+  @case ('loading') {
+    <p class="muted" aria-live="polite">Cargando activos…</p>
+  }
+  @case ('error') {
+    <div class="alert" role="alert">
+      <p>{{ loadError()?.title }}</p>
+      <button type="button" (click)="load()">Reintentar</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (assets().length === 0) {
+      <p class="muted">No hay activos registrados{{ search.value ? ' para esa búsqueda' : '' }}.</p>
+    } @else {
+      <p class="muted">{{ total() }} activo(s)</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Nombre</th>
+              <th scope="col">Modelo</th>
+              <th scope="col">Estado</th>
+              @if (canManage()) {
+                <th scope="col"><span class="sr-only">Acciones</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (asset of assets(); track asset.id) {
+              <tr>
+                <td class="mono">{{ asset.assetCode }}</td>
+                <td>{{ asset.name }}</td>
+                <td>{{ asset.model }}</td>
+                <td>
+                  <span class="chip" [attr.data-status]="asset.status">{{
+                    statusLabels[asset.status]
+                  }}</span>
+                </td>
+                @if (canManage()) {
+                  <td>
+                    <button type="button" class="link" (click)="startDeactivate(asset)">
+                      Dar de baja
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+}
+
+@if (deactivating(); as asset) {
+  <section class="card" aria-labelledby="deactivate-title">
+    <h2 id="deactivate-title">Dar de baja {{ asset.assetCode }}</h2>
+    <p class="muted">El activo deja de aparecer en los listados. Su historial se conserva.</p>
+    <label>
+      Motivo
+      <input [formControl]="reason" placeholder="Equipo reemplazado por…" />
+      @if (reason.touched && reason.invalid) {
+        <span class="field-error">Indica un motivo de al menos 5 caracteres.</span>
+      }
+    </label>
+    <div class="actions">
+      <button type="button" (click)="deactivating.set(null)">Volver</button>
+      <button type="button" class="primary" (click)="confirmDeactivate()">Confirmar baja</button>
+    </div>
+  </section>
+}
