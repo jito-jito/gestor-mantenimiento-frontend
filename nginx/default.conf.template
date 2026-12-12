@@ -24,6 +24,14 @@ server {
   location /api/v1/users         { set $upstream ${MAINTENANCE_SERVICE_URL};  rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
   location /api/v1/notifications { set $upstream ${NOTIFICATION_SERVICE_URL}; rewrite ^/api(/.*)$ $1 break; proxy_pass $upstream; }
 
+  # Runtime settings for the SPA (sign-in mode and the public Entra ids), from the container's
+  # environment, so the same image runs with the demo login locally and Entra ID on AWS.
+  location = /config.json {
+    default_type application/json;
+    add_header Cache-Control "no-store";
+    return 200 '{"authMode":"${AUTH_MODE}","entra":{"clientId":"${ENTRA_CLIENT_ID}","tenantId":"${ENTRA_TENANT_ID}","apiScope":"${ENTRA_API_SCOPE}"}}';
+  }
+
   # Service-to-service routes (/internal/v1/*) are never published (CP-09), and an unknown
   # /api path answers 404 instead of the SPA. The longer /api/v1/... prefixes above still win.
   location ^~ /internal {

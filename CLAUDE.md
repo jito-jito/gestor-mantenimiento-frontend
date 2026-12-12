@@ -30,7 +30,7 @@ Los repos están en GitHub con el prefijo `gestor-mantenimiento-`; en el resto d
 | --- | --- |
 | Framework | Angular 22 (standalone components, signals, control flow `@if`/`@for`, zoneless) |
 | Lenguaje | TypeScript en modo `strict` |
-| Identidad | `@azure/msal-angular` 6 + `@azure/msal-browser` 5 (Authorization Code + PKCE, single-tenant) |
+| Identidad | `@azure/msal-browser` 5 (Authorization Code + PKCE, single-tenant), usado directamente desde `core/auth`, sin `msal-angular` |
 | Estilos | Tailwind CSS 4 con los tokens del mockup como variables CSS. Angular CDK para primitivas accesibles (overlay, dialog, a11y, table) |
 | Estado | Servicios con signals por feature. `@ngrx/signals` (SignalStore) solo si un feature lo necesita |
 | HTTP | `HttpClient` con interceptores funcionales. Cliente tipado generado desde el OpenAPI del backend (`ng-openapi-gen`) cuando esté publicado |
@@ -42,7 +42,7 @@ Los repos están en GitHub con el prefijo `gestor-mantenimiento-`; en el resto d
 
 Antes de agregar una dependencia nueva, justifícala aquí. Fija versiones exactas en `package.json`.
 
-**Estado actual (v0.5):** está instalado lo de Angular base, Vitest y Prettier. MSAL, Tailwind, Angular CDK, MSW, ECharts, ESLint y Playwright son el stack objetivo y se agregan cuando el feature que los usa entra. Los tokens del mockup viven por ahora como variables CSS en `src/styles.css`.
+**Estado actual:** está instalado lo de Angular base, Vitest, Prettier y MSAL. Tailwind, Angular CDK, MSW, ECharts, ESLint y Playwright son el stack objetivo y se agregan cuando el feature que los usa entra. Los tokens del mockup viven por ahora como variables CSS en `src/styles.css`.
 
 ## Arquitectura del frontend
 
@@ -100,10 +100,11 @@ Después del login se redirige al inicio de cada rol: ADMIN → `/panel`, TECHNI
 
 ## Autenticación y autorización
 
-- MSAL con `MsalGuard`, `MsalInterceptor` y `protectedResourceMap` apuntando a la URL base de APIM, con el scope de la API. No se guardan tokens a mano.
+- Entra ID: tenant «Gestor Mantenimiento G17» (`752c90c6-213c-4c0e-9f42-527bc610cef5`), app «Gestor Mantenimiento SPA» (client id `5874f4fd-63de-4cc6-9c3f-22e645852815`), scope `api://5874f4fd-63de-4cc6-9c3f-22e645852815/access_as_user`. Redirect URIs: la URL del API Gateway y `http://localhost:4200`. «Asignación requerida» está activa: solo entran usuarios con un App Role asignado.
+- `main.ts` lee `/config.json` (Nginx lo arma desde `AUTH_MODE` y `ENTRA_*` del contenedor; con `ng serve` se usa `environment`) y, en modo `entra`, inicia MSAL y completa el redirect antes de arrancar Angular (`core/auth/entra-session.ts`). `bearerTokenInterceptor` agrega `Authorization: Bearer` a las llamadas a `/api`. Los tokens los guarda MSAL en sessionStorage; no se guardan tokens a mano.
 - El rol sale del claim `roles` del ID/access token. Un `roleGuard` y una directiva estructural (`*appHasRole`) ocultan rutas y acciones.
 - **La UI no es la autorización.** Ocultar un botón es solo experiencia de uso: el backend decide (deny by default). Siempre maneja 403 y 404 con elegancia, aunque la UI «no debería» permitir llegar ahí.
-- Mientras no exista el tenant de Entra (`environment.useFakeAuth`), `core/auth/auth.service.ts` ofrece un ingreso de demostración por rol, como el «Ver como» del prototipo, y `demoRoleInterceptor` envía `X-Demo-Role` y `X-Demo-User`. Los servicios solo aceptan esos headers con `AUTH_MODE=demo`. **No es seguro**: no se usa con datos reales. MSAL reemplaza al servicio detrás de la misma API pública (`user`, `role`, `hasRole`).
+- Modo `demo` (desarrollo y Docker local): `auth.service.ts` ofrece el ingreso «Ver como» por rol y `demoRoleInterceptor` envía `X-Demo-Role` y `X-Demo-User`. Los servicios solo aceptan esos headers con `AUTH_MODE=demo`. **No es seguro**: no se usa con datos reales. Ambos modos exponen la misma API pública (`user`, `role`, `hasRole`, `signOut`).
 
 ## Contrato con el backend
 

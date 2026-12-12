@@ -5,6 +5,7 @@ import { registerLocaleData } from '@angular/common';
 import localeEsCl from '@angular/common/locales/es-CL';
 import { routes } from './app.routes';
 import {
+  bearerTokenInterceptor,
   demoRoleInterceptor,
   problemInterceptor,
   requestIdInterceptor,
@@ -17,7 +18,12 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(
-      withInterceptors([requestIdInterceptor, demoRoleInterceptor, problemInterceptor]),
+      withInterceptors([
+        requestIdInterceptor,
+        bearerTokenInterceptor,
+        demoRoleInterceptor,
+        problemInterceptor,
+      ]),
     ),
     { provide: LOCALE_ID, useValue: 'es-CL' },
   ],

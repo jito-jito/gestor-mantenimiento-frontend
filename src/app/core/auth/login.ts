@@ -10,15 +10,28 @@ import { AuthService, homeForRole } from './auth.service';
     <main class="login">
       <section class="card" aria-labelledby="login-title">
         <h1 id="login-title">Gestor de Mantenimiento</h1>
-        <p>
-          Ingreso de demostración. El inicio de sesión con Microsoft Entra ID se habilita cuando el
-          tenant esté configurado.
-        </p>
-        <div class="roles">
-          @for (role of roles; track role) {
-            <button type="button" (click)="enter(role)">Entrar como {{ labels[role] }}</button>
+        @if (auth.mode === 'entra') {
+          <p>Ingresa con tu cuenta de Microsoft de la organización.</p>
+          @if (auth.accountWithoutRole; as account) {
+            <p class="warning" role="alert">
+              La cuenta {{ account }} no tiene un rol asignado en esta aplicación. Pide a un
+              administrador que te asigne Administrador de planta, Técnico o Auditor.
+            </p>
           }
-        </div>
+          <div class="roles">
+            <button type="button" (click)="signIn()">Iniciar sesión con Microsoft</button>
+          </div>
+        } @else {
+          <p>
+            Ingreso de demostración: los servicios confían en el rol elegido. No usar con datos
+            reales.
+          </p>
+          <div class="roles">
+            @for (role of roles; track role) {
+              <button type="button" (click)="enter(role)">Entrar como {{ labels[role] }}</button>
+            }
+          </div>
+        }
       </section>
     </main>
   `,
@@ -36,6 +49,12 @@ import { AuthService, homeForRole } from './auth.service';
       padding: 32px;
       max-width: 420px;
     }
+    .warning {
+      color: #8a3b00;
+      background: #fff1df;
+      border-radius: 8px;
+      padding: 12px;
+    }
     .roles {
       display: grid;
       gap: 12px;
@@ -44,11 +63,23 @@ import { AuthService, homeForRole } from './auth.service';
   `,
 })
 export class Login {
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   protected readonly roles: Role[] = ['ADMIN', 'TECHNICIAN', 'AUDITOR'];
   protected readonly labels = ROLE_LABELS;
+
+  constructor() {
+    // Back from Microsoft with a session (e.g. a bookmarked /login): go to the role's home.
+    const role = this.auth.role();
+    if (role) {
+      void this.router.navigateByUrl(homeForRole(role));
+    }
+  }
+
+  protected signIn(): void {
+    void this.auth.signIn();
+  }
 
   protected enter(role: Role): void {
     this.auth.signInAs(role);

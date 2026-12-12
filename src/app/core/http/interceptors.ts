@@ -1,7 +1,10 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, throwError } from 'rxjs';
+import { InteractionRequiredAuthError } from '@azure/msal-browser';
+import { EMPTY, catchError, from, switchMap, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
+import { ENTRA_SESSION } from '../auth/entra-session';
 import { Problem } from '../../shared/models/api';
 
 /** Adds X-Request-Id to every call so errors can be traced across services. */
@@ -13,12 +16,36 @@ export const requestIdInterceptor: HttpInterceptorFn = (req, next) =>
   );
 
 /**
- * Sends the demo role while Entra ID is pending, so the services can apply RBAC.
- * With MSAL this is replaced by MsalInterceptor and the bearer token.
+ * With Entra ID: adds the access token for our API (Authorization: Bearer) to calls to /api.
+ * MSAL renews it silently; if the session needs the user again, it redirects to sign in.
+ */
+export const bearerTokenInterceptor: HttpInterceptorFn = (req, next) => {
+  const entra = inject(ENTRA_SESSION, { optional: true });
+  if (!entra?.account || !req.url.startsWith(environment.apiBaseUrl)) {
+    return next(req);
+  }
+  const request = { scopes: [entra.apiScope], account: entra.account };
+  return from(entra.client.acquireTokenSilent(request)).pipe(
+    catchError((error: unknown) => {
+      if (error instanceof InteractionRequiredAuthError) {
+        void entra.client.acquireTokenRedirect(request);
+        return EMPTY;
+      }
+      return throwError(() => error);
+    }),
+    switchMap((result) =>
+      next(req.clone({ setHeaders: { Authorization: `Bearer ${result.accessToken}` } })),
+    ),
+  );
+};
+
+/**
+ * Demo mode only: sends the role chosen in the demo login, for services running AUTH_MODE=demo.
  */
 export const demoRoleInterceptor: HttpInterceptorFn = (req, next) => {
-  const user = inject(AuthService).user();
-  if (!user) {
+  const auth = inject(AuthService);
+  const user = auth.user();
+  if (auth.mode !== 'demo' || !user) {
     return next(req);
   }
   return next(req.clone({ setHeaders: { 'X-Demo-Role': user.role, 'X-Demo-User': user.id } }));
