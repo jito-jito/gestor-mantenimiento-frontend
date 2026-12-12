@@ -323,3 +323,34 @@ label.check {
   gap: 0.5rem;
   min-height: 44px;
 }
+
+/* Link styled as a primary button (e.g. "Reportar incidencia"). */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  text-decoration: none;
+  color: var(--color-text);
+}
+a.button.primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+a.button.primary:hover {
+  background: var(--color-accent-hover);
+}
+.form-grid .wide {
+  grid-column: 1 / -1;
+}
+.pre {
+  white-space: pre-wrap;
+}
+.actions.start {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}

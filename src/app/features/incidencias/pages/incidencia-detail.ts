@@ -1,0 +1,338 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
+import { AuthService } from '../../../core/auth/auth.service';
+import { Problem } from '../../../shared/models/api';
+import { PRIORITY_LABELS, TICKET_STATUS_LABELS } from '../../../shared/models/labels';
+import { ProblemAlert } from '../../../shared/ui/problem-alert';
+import { dateTimeCl } from '../../../shared/utils/format';
+import { TicketsApi } from '../data-access/tickets-api';
+import {
+  ACTION_LABELS,
+  Option,
+  TERMINAL,
+  Ticket,
+  TicketApproval,
+  TicketHistoryEntry,
+} from '../models/ticket';
+
+type Panel = 'assign' | 'submit' | 'reject' | 'cancel' | null;
+
+/**
+ * RF-02 detail: data, the actions allowed by role and state, and the history.
+ * Open → Assigned → In progress → Pending approval → Closed (rejection returns to In progress).
+ */
+@Component({
+  selector: 'app-incidencia-detail',
+  imports: [ReactiveFormsModule, RouterLink, ProblemAlert],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <a class="back" routerLink="/incidencias">← Incidencias</a>
+    <app-problem-alert [problem]="error()" />
+    @if (ticket(); as t) {
+      <header class="page-header">
+        <h1>
+          <span class="mono">{{ t.code }}</span> · {{ t.title }}
+        </h1>
+        <span class="chip" [attr.data-priority]="t.priority">{{ priorityLabels[t.priority] }}</span>
+        <span class="chip" [attr.data-ticket]="t.status">{{ statusLabels[t.status] }}</span>
+      </header>
+
+      <dl class="details card">
+        <dt>Activo</dt>
+        <dd>
+          <span class="mono">{{ t.assetCode }}</span> {{ t.assetName }}
+        </dd>
+        <dt>Reportada por</dt>
+        <dd>{{ t.reportedByName || '—' }} · {{ fmt(t.createdAt) }}</dd>
+        <dt>Técnico asignado</dt>
+        <dd>{{ t.assignedTechnicianName || 'Sin asignar' }}</dd>
+        <dt>Inicio del trabajo</dt>
+        <dd>{{ fmt(t.startedAt) }}</dd>
+        <dt>Cierre</dt>
+        <dd>{{ fmt(t.resolvedAt) }}</dd>
+        @if (t.cancellationReason) {
+          <dt>Motivo de cancelación</dt>
+          <dd>{{ t.cancellationReason }}</dd>
+        }
+        <dt>Descripción</dt>
+        <dd class="pre">{{ t.description }}</dd>
+      </dl>
+
+      @if (!terminal()) {
+        <div class="actions start" aria-label="Acciones">
+          @if (isAdmin() && (t.status === 'OPEN' || t.status === 'ASSIGNED')) {
+            <button type="button" class="primary" (click)="openPanel('assign')">
+              {{ t.assignedTechnicianId ? 'Reasignar' : 'Asignar técnico' }}
+            </button>
+          }
+          @if (isMine() && t.status === 'ASSIGNED') {
+            <button type="button" class="primary" [disabled]="busy()" (click)="run(api.start(t))">
+              Iniciar trabajo
+            </button>
+          }
+          @if (isMine() && t.status === 'IN_PROGRESS') {
+            <button type="button" class="primary" (click)="openPanel('submit')">
+              Enviar a aprobación
+            </button>
+          }
+          @if (isAdmin() && t.status === 'PENDING_APPROVAL') {
+            <button
+              type="button"
+              class="primary"
+              [disabled]="busy()"
+              (click)="run(api.decide(t, 'APPROVE'))"
+            >
+              Aprobar cierre
+            </button>
+            <button type="button" (click)="openPanel('reject')">Rechazar cierre</button>
+          }
+          @if (isAdmin()) {
+            <button type="button" (click)="openPanel('cancel')">Cancelar incidencia</button>
+          }
+        </div>
+      }
+      @if (isAdmin() && t.priority !== 'NORMAL') {
+        <p>
+          <button type="button" class="link" (click)="resend(t)">Reenviar avisos fallidos</button>
+          @if (info()) {
+            <span class="muted" role="status">{{ info() }}</span>
+          }
+        </p>
+      }
+
+      @switch (panel()) {
+        @case ('assign') {
+          <section class="card" aria-labelledby="assign-title">
+            <h2 id="assign-title">Asignar técnico</h2>
+            <label>
+              Técnico
+              <select [formControl]="technician">
+                <option value="" disabled>Selecciona un técnico</option>
+                @for (o of technicians(); track o.id) {
+                  <option [value]="o.id">{{ o.label }}</option>
+                }
+              </select>
+            </label>
+            <div class="actions">
+              <button type="button" (click)="panel.set(null)">Volver</button>
+              <button
+                type="button"
+                class="primary"
+                [disabled]="!technician.value || busy()"
+                (click)="run(api.assign(t, technician.value))"
+              >
+                Asignar
+              </button>
+            </div>
+          </section>
+        }
+        @case ('submit') {
+          <section class="card" aria-labelledby="submit-title">
+            <h2 id="submit-title">Enviar a aprobación</h2>
+            <p class="muted">Registra antes en la bitácora el trabajo realizado.</p>
+            <label>
+              Nota para el administrador (opcional)
+              <textarea [formControl]="note" rows="3"></textarea>
+            </label>
+            <div class="actions">
+              <button type="button" (click)="panel.set(null)">Volver</button>
+              <button
+                type="button"
+                class="primary"
+                [disabled]="busy()"
+                (click)="run(api.submit(t, note.value.trim()))"
+              >
+                Enviar
+              </button>
+            </div>
+          </section>
+        }
+        @case ('reject') {
+          <section class="card" aria-labelledby="reject-title">
+            <h2 id="reject-title">Rechazar cierre</h2>
+            <p class="muted">La incidencia vuelve a «En curso» y se avisa al técnico.</p>
+            <label>
+              Motivo
+              <textarea [formControl]="reason" rows="3"></textarea>
+            </label>
+            <div class="actions">
+              <button type="button" (click)="panel.set(null)">Volver</button>
+              <button
+                type="button"
+                class="primary"
+                [disabled]="reason.invalid || busy()"
+                (click)="run(api.decide(t, 'REJECT', reason.value.trim()))"
+              >
+                Rechazar
+              </button>
+            </div>
+          </section>
+        }
+        @case ('cancel') {
+          <section class="card" aria-labelledby="cancel-title">
+            <h2 id="cancel-title">Cancelar incidencia</h2>
+            <p class="muted">Queda registrada como cancelada, con su motivo. No se borra.</p>
+            <label>
+              Motivo (al menos 5 caracteres)
+              <textarea [formControl]="reason" rows="3"></textarea>
+            </label>
+            <div class="actions">
+              <button type="button" (click)="panel.set(null)">Volver</button>
+              <button
+                type="button"
+                class="primary"
+                [disabled]="reason.invalid || busy()"
+                (click)="run(api.cancel(t, reason.value.trim()))"
+              >
+                Confirmar cancelación
+              </button>
+            </div>
+          </section>
+        }
+      }
+
+      <h2>Historial</h2>
+      <ol class="timeline">
+        @for (h of history(); track h.id) {
+          <li>
+            <strong>{{ actionLabels[h.action] || h.action }}</strong>
+            @if (h.toStatus && h.fromStatus !== h.toStatus) {
+              → {{ statusLabels[h.toStatus] }}
+            }
+            <span class="muted"> · {{ fmt(h.occurredAt) }}</span>
+          </li>
+        } @empty {
+          <li class="muted">Sin movimientos.</li>
+        }
+      </ol>
+      @if (approvals().length) {
+        <h3>Decisiones de cierre</h3>
+        <ul>
+          @for (a of approvals(); track a.id) {
+            <li>
+              {{ a.decision === 'APPROVED' ? 'Aprobado' : 'Rechazado' }} · {{ fmt(a.decidedAt) }}
+              @if (a.reason) {
+                — {{ a.reason }}
+              }
+            </li>
+          }
+        </ul>
+      }
+    } @else if (!error()) {
+      <p class="muted" aria-live="polite">Cargando incidencia…</p>
+    }
+  `,
+})
+export class IncidenciaDetail implements OnInit {
+  readonly id = input.required<string>();
+
+  protected readonly api = inject(TicketsApi);
+  private readonly auth = inject(AuthService);
+  private readonly fb = inject(NonNullableFormBuilder);
+
+  protected readonly statusLabels = TICKET_STATUS_LABELS;
+  protected readonly priorityLabels = PRIORITY_LABELS;
+  protected readonly actionLabels = ACTION_LABELS;
+  protected readonly fmt = dateTimeCl;
+
+  protected readonly ticket = signal<Ticket | null>(null);
+  protected readonly history = signal<TicketHistoryEntry[]>([]);
+  protected readonly approvals = signal<TicketApproval[]>([]);
+  protected readonly technicians = signal<Option[]>([]);
+  private readonly myId = signal<string | null>(null);
+  protected readonly error = signal<Problem | null>(null);
+  protected readonly info = signal('');
+  protected readonly busy = signal(false);
+  protected readonly panel = signal<Panel>(null);
+
+  protected readonly isAdmin = computed(() => this.auth.hasRole('ADMIN'));
+  protected readonly isMine = computed(
+    () =>
+      this.auth.hasRole('TECHNICIAN') &&
+      !!this.myId() &&
+      this.ticket()?.assignedTechnicianId === this.myId(),
+  );
+  protected readonly terminal = computed(() => {
+    const t = this.ticket();
+    return !t || TERMINAL.includes(t.status);
+  });
+
+  protected readonly technician = this.fb.control('');
+  protected readonly note = this.fb.control('', Validators.maxLength(1000));
+  protected readonly reason = this.fb.control('', [
+    Validators.required,
+    Validators.minLength(5),
+    Validators.maxLength(500),
+  ]);
+
+  ngOnInit(): void {
+    this.load();
+    if (this.auth.hasRole('TECHNICIAN')) {
+      this.api.me().subscribe({ next: (u) => this.myId.set(u.id) });
+    }
+  }
+
+  private load(): void {
+    this.api.get(this.id()).subscribe({
+      next: (t) => this.ticket.set(t),
+      error: (p: Problem) => this.error.set(p),
+    });
+    this.api.history(this.id()).subscribe({
+      next: (h) => {
+        this.history.set(h.history);
+        this.approvals.set(h.approvals);
+      },
+    });
+  }
+
+  protected openPanel(panel: Panel): void {
+    this.error.set(null);
+    this.reason.reset('');
+    this.note.reset('');
+    this.technician.reset(this.ticket()?.assignedTechnicianId ?? '');
+    if (panel === 'assign' && !this.technicians().length) {
+      this.api.technicianOptions().subscribe({
+        next: (o) => this.technicians.set(o),
+        error: (p: Problem) => this.error.set(p),
+      });
+    }
+    this.panel.set(panel);
+  }
+
+  protected run(request: Observable<unknown>): void {
+    this.busy.set(true);
+    this.error.set(null);
+    request.subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.panel.set(null);
+        this.load();
+      },
+      error: (p: Problem) => {
+        this.busy.set(false);
+        this.error.set(p);
+        if (p.status === 409) this.load();
+      },
+    });
+  }
+
+  protected resend(t: Ticket): void {
+    this.api.resendNotices(t).subscribe({
+      next: (r) =>
+        this.info.set(
+          r.requeued ? `${r.requeued} aviso(s) reencolados.` : 'No había avisos fallidos.',
+        ),
+      error: (p: Problem) => this.error.set(p),
+    });
+  }
+}
