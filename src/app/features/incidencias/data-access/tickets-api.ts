@@ -26,6 +26,7 @@ export class TicketsApi {
       if (value) params = params.set(key, value);
     }
     if (query.mine) params = params.set('mine', 'true');
+    if (query.includeInactive) params = params.set('includeInactive', 'true');
     return this.http.get<Page<Ticket>>(this.baseUrl, { params });
   }
 

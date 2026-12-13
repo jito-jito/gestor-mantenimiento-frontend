@@ -50,6 +50,8 @@ export interface TicketQuery {
   status?: TicketStatus;
   priority?: TicketPriority;
   mine?: boolean;
+  /** Without a status, also list closed and cancelled tickets (by default only active ones). */
+  includeInactive?: boolean;
   limit?: number;
   offset?: number;
 }

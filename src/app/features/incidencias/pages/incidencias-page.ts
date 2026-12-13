@@ -138,6 +138,8 @@ export class IncidenciasPage {
       .list({
         q: f.q.trim() || undefined,
         status: f.status || undefined,
+        // «Todos los estados» (the default) includes closed and cancelled tickets (DEF-11).
+        includeInactive: !f.status,
         priority: f.priority || undefined,
       })
       .subscribe({
