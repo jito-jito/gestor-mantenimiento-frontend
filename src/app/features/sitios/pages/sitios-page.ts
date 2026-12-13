@@ -3,7 +3,8 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { AuthService } from '../../../core/auth/auth.service';
 import { Problem } from '../../../shared/models/api';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
-import { SitesApi } from '../data-access/sites-api';
+import { PAGE_SIZE, SitesApi } from '../data-access/sites-api';
+import { Pager } from '../../../shared/ui/pager';
 import { Site, SiteAsset } from '../models/site';
 import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
@@ -12,7 +13,7 @@ type LoadState = 'loading' | 'ready' | 'error';
 /** RF-10: sites catalog. ADMIN manages; TECHNICIAN consults. */
 @Component({
   selector: 'app-sitios-page',
-  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert],
+  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert, Pager],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">
@@ -128,6 +129,7 @@ type LoadState = 'loading' | 'ready' | 'error';
             </tbody>
           </table>
         </div>
+        <app-pager [offset]="offset()" [limit]="pageSize" [total]="total()" (page)="load($event)" />
       }
     }
 
@@ -183,11 +185,17 @@ export class SitiosPage {
     this.load();
   }
 
-  protected load(): void {
+  protected readonly pageSize = PAGE_SIZE;
+  protected readonly offset = signal(0);
+  protected readonly total = signal(0);
+
+  protected load(offset = 0): void {
     this.state.set('loading');
-    this.api.list(this.search.value.trim() || undefined).subscribe({
+    this.api.list(this.search.value.trim() || undefined, false, offset).subscribe({
       next: (page) => {
         this.sites.set(page.items);
+        this.offset.set(page.offset);
+        this.total.set(page.total);
         this.state.set('ready');
       },
       error: (p: Problem) => {

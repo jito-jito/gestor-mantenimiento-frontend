@@ -3,7 +3,8 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Problem, ROLE_LABELS, Role } from '../../../shared/models/api';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { dateTimeCl } from '../../../shared/utils/format';
-import { UsersApi } from '../data-access/users-api';
+import { PAGE_SIZE, UsersApi } from '../data-access/users-api';
+import { Pager } from '../../../shared/ui/pager';
 import { CreatedUser, PlatformUser } from '../models/user';
 import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
@@ -17,7 +18,7 @@ type LoadState = 'loading' | 'ready' | 'error';
  */
 @Component({
   selector: 'app-usuarios-page',
-  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert],
+  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert, Pager],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">
@@ -124,6 +125,7 @@ type LoadState = 'loading' | 'ready' | 'error';
             </tbody>
           </table>
         </div>
+        <app-pager [offset]="offset()" [limit]="pageSize" [total]="total()" (page)="load($event)" />
       }
     }
 
@@ -181,13 +183,24 @@ export class UsuariosPage {
     this.load();
   }
 
-  protected load(): void {
+  protected readonly pageSize = PAGE_SIZE;
+  protected readonly offset = signal(0);
+  protected readonly total = signal(0);
+
+  protected load(offset = 0): void {
     this.state.set('loading');
     this.api
-      .list(this.search.value.trim() || undefined, this.roleFilter.value || undefined)
+      .list(
+        this.search.value.trim() || undefined,
+        this.roleFilter.value || undefined,
+        false,
+        offset,
+      )
       .subscribe({
         next: (page) => {
           this.users.set(page.items);
+          this.offset.set(page.offset);
+          this.total.set(page.total);
           this.state.set('ready');
         },
         error: (p: Problem) => {

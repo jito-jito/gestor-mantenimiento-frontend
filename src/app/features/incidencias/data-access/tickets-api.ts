@@ -46,6 +46,14 @@ export class TicketsApi {
     });
   }
 
+  /** H07: edit title, description and priority of an active incident (ADMIN). */
+  update(
+    t: Ticket,
+    body: { title: string; description: string; priority: Ticket['priority'] },
+  ): Observable<Ticket> {
+    return this.http.put<Ticket>(`${this.baseUrl}/${t.id}`, { ...body, version: t.version });
+  }
+
   assign(t: Ticket, technicianId: string): Observable<Ticket> {
     return this.http.post<Ticket>(`${this.baseUrl}/${t.id}/assign`, {
       technicianId,

@@ -8,7 +8,8 @@ import { Problem } from '../../../shared/models/api';
 import { EXECUTION_STATUS_LABELS } from '../../../shared/models/labels';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { dateCl, todayCl } from '../../../shared/utils/format';
-import { PreventiveApi } from '../data-access/preventive-api';
+import { PAGE_SIZE, PreventiveApi } from '../data-access/preventive-api';
+import { Pager } from '../../../shared/ui/pager';
 import { ExecutionStatus, Option, PreventiveExecution, PreventivePlan } from '../models/preventive';
 import { ExecutionCalendar } from '../components/execution-calendar';
 import { DateAdapter, provideCalendar } from 'angular-calendar';
@@ -24,7 +25,14 @@ type Tab = 'calendario' | 'planes';
  */
 @Component({
   selector: 'app-preventivos-page',
-  imports: [ResponsiveTable, ReactiveFormsModule, RouterLink, ProblemAlert, ExecutionCalendar],
+  imports: [
+    ResponsiveTable,
+    ReactiveFormsModule,
+    RouterLink,
+    ProblemAlert,
+    ExecutionCalendar,
+    Pager,
+  ],
   providers: [provideCalendar({ provide: DateAdapter, useFactory: adapterFactory })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -224,6 +232,12 @@ type Tab = 'calendario' | 'planes';
           </tbody>
         </table>
       </div>
+      <app-pager
+        [offset]="plansOffset()"
+        [limit]="pageSize"
+        [total]="plansTotal()"
+        (page)="loadPlans($event)"
+      />
     }
   `,
 })
@@ -337,9 +351,17 @@ export class PreventivosPage {
     this.loadPlans();
   }
 
-  private loadPlans(): void {
-    this.api.plans().subscribe({
-      next: (p) => this.plans.set(p.items),
+  protected readonly pageSize = PAGE_SIZE;
+  protected readonly plansOffset = signal(0);
+  protected readonly plansTotal = signal(0);
+
+  protected loadPlans(offset = this.plansOffset()): void {
+    this.api.plans(undefined, offset).subscribe({
+      next: (p) => {
+        this.plans.set(p.items);
+        this.plansOffset.set(p.offset);
+        this.plansTotal.set(p.total);
+      },
       error: (p: Problem) => this.error.set(p),
     });
   }

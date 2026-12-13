@@ -12,13 +12,16 @@ import {
 } from '../models/preventive';
 
 /** HTTP client for /v1/preventive-plans and /v1/preventive-executions (Maintenance Service). */
+/** Rows per page of the list (the API accepts 100 at most); the page shows a pager past that. */
+export const PAGE_SIZE = 100;
+
 @Injectable({ providedIn: 'root' })
 export class PreventiveApi {
   private readonly http = inject(HttpClient);
   private readonly api = `${environment.apiBaseUrl}/v1`;
 
-  plans(q?: string): Observable<Page<PreventivePlan>> {
-    let params = new HttpParams().set('limit', 100).set('offset', 0);
+  plans(q?: string, offset = 0): Observable<Page<PreventivePlan>> {
+    let params = new HttpParams().set('limit', PAGE_SIZE).set('offset', offset);
     if (q) params = params.set('q', q);
     return this.http.get<Page<PreventivePlan>>(`${this.api}/preventive-plans`, { params });
   }

@@ -31,6 +31,8 @@ export interface WorkLogRevision {
   occurredAt: string;
 }
 
+const PAGE_SIZE = 100;
+
 const OPERATION_LABELS: Record<string, string> = {
   CREATE: 'Registro',
   UPDATE: 'Edición',
@@ -93,6 +95,7 @@ const OPERATION_LABELS: Record<string, string> = {
           <div>
             @if (canWrite()) {
               <button type="button" class="link" (click)="edit(log)">Editar</button>
+              <button type="button" class="link" (click)="askDeactivate(log)">Dar de baja</button>
             }
             @if (log.version > 1) {
               <button type="button" class="link" (click)="toggleRevisions(log)">
@@ -100,6 +103,28 @@ const OPERATION_LABELS: Record<string, string> = {
               </button>
             }
           </div>
+          @if (deactivating() === log.id) {
+            <div class="card" role="group" aria-label="Dar de baja el registro">
+              <p class="muted">
+                El registro deja de verse en la bitácora; queda en el historial de versiones.
+              </p>
+              <label>
+                Motivo (al menos 5 caracteres)
+                <textarea [formControl]="reason" rows="2"></textarea>
+              </label>
+              <div class="actions">
+                <button type="button" (click)="deactivating.set(null)">Volver</button>
+                <button
+                  type="button"
+                  class="primary"
+                  [disabled]="reason.invalid || saving()"
+                  (click)="deactivate(log)"
+                >
+                  Confirmar baja
+                </button>
+              </div>
+            </div>
+          }
           @if (revisionsOf() === log.id) {
             <ul>
               @for (r of revisions(); track r.id) {
@@ -118,6 +143,13 @@ const OPERATION_LABELS: Record<string, string> = {
         <li class="muted">Aún no hay registros en la bitácora.</li>
       }
     </ol>
+    @if (logs().length < total()) {
+      <p>
+        <button type="button" (click)="loadMore()">
+          Cargar más ({{ logs().length }} de {{ total() }})
+        </button>
+      </p>
+    }
   `,
 })
 export class WorkLogPanel implements OnInit {
@@ -136,6 +168,14 @@ export class WorkLogPanel implements OnInit {
   protected readonly minutes = minutesLabel;
   protected readonly opLabels = OPERATION_LABELS;
   protected readonly logs = signal<WorkLog[]>([]);
+  /** H09: the API returns 100 per page; «Cargar más» brings the next ones. */
+  protected readonly total = signal(0);
+  protected readonly deactivating = signal<string | null>(null);
+  protected readonly reason = this.fb.control('', [
+    Validators.required,
+    Validators.minLength(5),
+    Validators.maxLength(500),
+  ]);
   protected readonly revisions = signal<WorkLogRevision[]>([]);
   protected readonly revisionsOf = signal<string | null>(null);
   protected readonly editing = signal<WorkLog | null>(null);
@@ -151,7 +191,15 @@ export class WorkLogPanel implements OnInit {
   }
 
   load(): void {
-    let params = new HttpParams().set('limit', 100).set('offset', 0);
+    this.fetch(0);
+  }
+
+  protected loadMore(): void {
+    this.fetch(this.logs().length);
+  }
+
+  private fetch(offset: number): void {
+    let params = new HttpParams().set('limit', PAGE_SIZE).set('offset', offset);
     const ticketId = this.ticketId();
     const executionId = this.executionId();
     if (ticketId) params = params.set('ticketId', ticketId);
@@ -159,9 +207,39 @@ export class WorkLogPanel implements OnInit {
     const assetId = this.assetId();
     if (assetId) params = params.set('assetId', assetId);
     this.http.get<Page<WorkLog>>(this.baseUrl, { params }).subscribe({
-      next: (p) => this.logs.set(p.items),
+      next: (p) => {
+        this.logs.set(offset ? [...this.logs(), ...p.items] : p.items);
+        this.total.set(p.total);
+      },
       error: (p: Problem) => this.error.set(p),
     });
+  }
+
+  protected askDeactivate(log: WorkLog): void {
+    this.error.set(null);
+    this.reason.reset('');
+    this.deactivating.set(log.id);
+  }
+
+  /** H07: logical deactivation with a reason (DELETE /work-logs/:id); the author or an admin. */
+  protected deactivate(log: WorkLog): void {
+    this.saving.set(true);
+    this.error.set(null);
+    this.http
+      .delete<void>(`${this.baseUrl}/${log.id}`, { body: { reason: this.reason.value.trim() } })
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.deactivating.set(null);
+          if (this.editing()?.id === log.id) this.cancelEdit();
+          this.revisionsOf.set(null);
+          this.load();
+        },
+        error: (p: Problem) => {
+          this.saving.set(false);
+          this.error.set(p);
+        },
+      });
   }
 
   protected edit(log: WorkLog): void {

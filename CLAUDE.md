@@ -120,7 +120,7 @@ Después del login se redirige al inicio de cada rol: ADMIN → `/panel`, TECHNI
 - Concurrencia optimista: los `PUT` envían la `version` del recurso.
 - Los comandos que se pueden reintentar envían el header `Idempotency-Key` (UUID por intento lógico, no por reintento).
 - Cada petición envía `X-Request-Id` para correlación, y se muestra en los mensajes de error para soporte.
-- Paginación por cursor u offset acotado: usa siempre el tipo `Page<T>` compartido.
+- Paginación por cursor u offset acotado: usa siempre el tipo `Page<T>` compartido. Un listado no se queda en los primeros 100: muestra `Pager` (`shared/ui/pager`, «Anterior / Siguiente», oculto si todo cabe en una página) o, en un selector, un campo de búsqueda que filtra en la API.
 - Las fechas viajan en UTC (ISO 8601) y se muestran en `America/Santiago` con locale `es-CL`.
 - Mientras el backend no publique su OpenAPI, los tipos se escriben a mano en `models/` siguiendo el ERD y la sección 7 de la arquitectura. Cuando exista, se generan con `ng-openapi-gen` en `src/app/api/` (no se edita a mano) y se borran los tipos manuales equivalentes.
 - No se inventan campos en el frontend: si la UI necesita algo que la API no entrega, se agrega primero al servicio dueño del dato.

@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { Page } from '../../../shared/models/api';
 import {
@@ -62,24 +62,24 @@ export class AssetsApi {
    * The history keeps the identity id (Entra oid); this maps it to the display name.
    */
   actorNames(): Observable<Record<string, string>> {
-    const params = new HttpParams()
-      .set('limit', 100)
-      .set('offset', 0)
-      .set('includeInactive', 'true');
-    return this.http
-      .get<Page<{ entraOid: string | null; displayName: string }>>(
-        `${environment.apiBaseUrl}/v1/users`,
-        {
-          params,
-        },
-      )
-      .pipe(
-        map((p) =>
-          Object.fromEntries(
-            p.items.filter((u) => u.entraOid).map((u) => [u.entraOid as string, u.displayName]),
-          ),
+    type UserPage = Page<{ entraOid: string | null; displayName: string }>;
+    const page = (offset: number) =>
+      this.http.get<UserPage>(`${environment.apiBaseUrl}/v1/users`, {
+        params: new HttpParams()
+          .set('limit', 100)
+          .set('offset', offset)
+          .set('includeInactive', 'true'),
+      });
+    // H09: every page, so a history never shows an id instead of a name past 100 users.
+    return page(0).pipe(
+      expand((p) => (p.offset + p.limit < p.total ? page(p.offset + p.limit) : EMPTY)),
+      reduce((all, p) => [...all, ...p.items], [] as UserPage['items']),
+      map((users) =>
+        Object.fromEntries(
+          users.filter((u) => u.entraOid).map((u) => [u.entraOid as string, u.displayName]),
         ),
-      );
+      ),
+    );
   }
 
   /** Logical deactivation ("Dar de baja"): the record and its history stay. */

@@ -6,13 +6,21 @@ import { Page, Role } from '../../../shared/models/api';
 import { CreatedUser, CreateUserRequest, PlatformUser, UpdateUserRequest } from '../models/user';
 
 /** HTTP client for /v1/users (Maintenance Service). */
+/** Rows per page of the list (the API accepts 100 at most); the page shows a pager past that. */
+export const PAGE_SIZE = 100;
+
 @Injectable({ providedIn: 'root' })
 export class UsersApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/v1/users`;
 
-  list(q?: string, role?: Role, includeInactive = false): Observable<Page<PlatformUser>> {
-    let params = new HttpParams().set('limit', 100).set('offset', 0);
+  list(
+    q?: string,
+    role?: Role,
+    includeInactive = false,
+    offset = 0,
+  ): Observable<Page<PlatformUser>> {
+    let params = new HttpParams().set('limit', PAGE_SIZE).set('offset', offset);
     if (q) params = params.set('q', q);
     if (role) params = params.set('role', role);
     if (includeInactive) params = params.set('includeInactive', 'true');

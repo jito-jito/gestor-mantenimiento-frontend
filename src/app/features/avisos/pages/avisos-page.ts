@@ -5,7 +5,8 @@ import { Problem } from '../../../shared/models/api';
 import { NOTICE_STATUS_LABELS, NOTICE_TYPE_LABELS } from '../../../shared/models/labels';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { dateTimeCl } from '../../../shared/utils/format';
-import { NoticesApi } from '../data-access/notices-api';
+import { NoticesApi, PAGE_SIZE } from '../data-access/notices-api';
+import { Pager } from '../../../shared/ui/pager';
 import { Notification, NotificationStatus, NoticeRequest } from '../models/notice';
 import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
@@ -17,7 +18,7 @@ type Tab = 'avisos' | 'cola';
  */
 @Component({
   selector: 'app-avisos-page',
-  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert],
+  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert, Pager],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">
@@ -134,6 +135,7 @@ type Tab = 'avisos' | 'cola';
           </tbody>
         </table>
       </div>
+      <app-pager [offset]="offset()" [limit]="pageSize" [total]="total()" (page)="load($event)" />
 
       @if (selected(); as n) {
         <section class="card" aria-labelledby="notice-title">
@@ -249,12 +251,20 @@ export class AvisosPage {
     this.load();
   }
 
-  protected load(): void {
+  protected readonly pageSize = PAGE_SIZE;
+  protected readonly offset = signal(0);
+  protected readonly total = signal(0);
+
+  protected load(offset = 0): void {
     this.error.set(null);
     this.api
-      .list(this.search.value.trim() || undefined, this.statusFilter.value || undefined)
+      .list(this.search.value.trim() || undefined, this.statusFilter.value || undefined, offset)
       .subscribe({
-        next: (p) => this.notices.set(p.items),
+        next: (p) => {
+          this.notices.set(p.items);
+          this.offset.set(p.offset);
+          this.total.set(p.total);
+        },
         error: (p: Problem) => this.error.set(p),
       });
   }

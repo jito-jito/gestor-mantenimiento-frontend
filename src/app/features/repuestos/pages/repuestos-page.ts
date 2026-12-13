@@ -3,7 +3,8 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { AuthService } from '../../../core/auth/auth.service';
 import { Problem } from '../../../shared/models/api';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
-import { SparePartsApi } from '../data-access/spare-parts-api';
+import { PAGE_SIZE, SparePartsApi } from '../data-access/spare-parts-api';
+import { Pager } from '../../../shared/ui/pager';
 import { SparePart } from '../models/spare-part';
 import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
@@ -12,7 +13,7 @@ type LoadState = 'loading' | 'ready' | 'error';
 /** RF-08: spare parts and supplies with stock and minimum stock. ADMIN manages; TECHNICIAN consults. */
 @Component({
   selector: 'app-repuestos-page',
-  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert],
+  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert, Pager],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">
@@ -131,6 +132,7 @@ type LoadState = 'loading' | 'ready' | 'error';
             </tbody>
           </table>
         </div>
+        <app-pager [offset]="offset()" [limit]="pageSize" [total]="total()" (page)="load($event)" />
       }
     }
 
@@ -189,11 +191,15 @@ export class RepuestosPage {
     this.load();
   }
 
-  protected load(): void {
+  protected readonly pageSize = PAGE_SIZE;
+  protected readonly offset = signal(0);
+
+  protected load(offset = 0): void {
     this.state.set('loading');
-    this.api.list(this.search.value.trim() || undefined, this.lowOnly.value).subscribe({
+    this.api.list(this.search.value.trim() || undefined, this.lowOnly.value, offset).subscribe({
       next: (page) => {
         this.parts.set(page.items);
+        this.offset.set(page.offset);
         this.total.set(page.total);
         this.state.set('ready');
       },

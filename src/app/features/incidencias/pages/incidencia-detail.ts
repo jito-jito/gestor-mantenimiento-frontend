@@ -28,7 +28,7 @@ import {
   TicketHistoryEntry,
 } from '../models/ticket';
 
-type Panel = 'assign' | 'submit' | 'reject' | 'cancel' | null;
+type Panel = 'edit' | 'assign' | 'submit' | 'reject' | 'cancel' | null;
 
 /**
  * RF-02 detail: data, the actions allowed by role and state, and the history.
@@ -100,6 +100,7 @@ type Panel = 'assign' | 'submit' | 'reject' | 'cancel' | null;
             <button type="button" (click)="openPanel('reject')">Rechazar cierre</button>
           }
           @if (isAdmin()) {
+            <button type="button" (click)="openPanel('edit')">Editar</button>
             <button type="button" (click)="openPanel('cancel')">Cancelar incidencia</button>
           }
         </div>
@@ -114,6 +115,49 @@ type Panel = 'assign' | 'submit' | 'reject' | 'cancel' | null;
       }
 
       @switch (panel()) {
+        @case ('edit') {
+          <section class="card" aria-labelledby="edit-title">
+            <h2 id="edit-title">Editar incidencia</h2>
+            <form class="form-grid" [formGroup]="editForm" aria-label="Editar incidencia">
+              <label class="wide">
+                Título
+                <input formControlName="title" />
+                @if (editForm.controls.title.touched && editForm.controls.title.invalid) {
+                  <span class="field-error">Escribe un título (3 a 150 caracteres).</span>
+                }
+              </label>
+              <label>
+                Prioridad
+                <select formControlName="priority">
+                  @for (p of priorities; track p) {
+                    <option [value]="p">{{ priorityLabels[p] }}</option>
+                  }
+                </select>
+              </label>
+              <label class="wide">
+                Descripción
+                <textarea formControlName="description" rows="4"></textarea>
+                @if (
+                  editForm.controls.description.touched && editForm.controls.description.invalid
+                ) {
+                  <span class="field-error">Describe la falla (3 a 4000 caracteres).</span>
+                }
+              </label>
+            </form>
+            <p class="muted">El cambio queda en el historial con los valores anterior y nuevo.</p>
+            <div class="actions">
+              <button type="button" (click)="panel.set(null)">Volver</button>
+              <button
+                type="button"
+                class="primary"
+                [disabled]="editForm.invalid || busy()"
+                (click)="saveEdit(t)"
+              >
+                Guardar cambios
+              </button>
+            </div>
+          </section>
+        }
         @case ('assign') {
           <section class="card" aria-labelledby="assign-title">
             <h2 id="assign-title">Asignar técnico</h2>
@@ -220,6 +264,11 @@ type Panel = 'assign' | 'submit' | 'reject' | 'cancel' | null;
               {{ statusLabels[h.toStatus] }})
             }
             <span class="muted"> · {{ fmt(h.occurredAt) }}</span>
+            @if (h.action === 'UPDATE') {
+              @for (c of editChanges(h); track c) {
+                <br /><span class="muted">{{ c }}</span>
+              }
+            }
           </li>
         } @empty {
           <li class="muted">Sin movimientos.</li>
@@ -286,6 +335,12 @@ export class IncidenciaDetail implements OnInit {
     return !t || TERMINAL.includes(t.status);
   });
 
+  protected readonly priorities = Object.keys(PRIORITY_LABELS) as Ticket['priority'][];
+  protected readonly editForm = this.fb.group({
+    title: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(150)]],
+    description: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(4000)]],
+    priority: this.fb.control<Ticket['priority']>('NORMAL'),
+  });
   protected readonly technician = this.fb.control('');
   /** H09: the picker shows 100 technicians at most, so the search box narrows it on the API. */
   protected readonly techSearch = this.fb.control('');
@@ -323,6 +378,14 @@ export class IncidenciaDetail implements OnInit {
     this.reason.reset('');
     this.note.reset('');
     this.technician.reset(this.ticket()?.assignedTechnicianId ?? '');
+    const current = this.ticket();
+    if (panel === 'edit' && current) {
+      this.editForm.reset({
+        title: current.title,
+        description: current.description,
+        priority: current.priority,
+      });
+    }
     if (panel === 'assign' && !this.techStarted) {
       this.techStarted = true;
       this.techSearch.valueChanges
@@ -357,6 +420,34 @@ export class IncidenciaDetail implements OnInit {
         if (p.status === 409) this.load();
       },
     });
+  }
+
+  /** «Campo: anterior → nuevo» for an edit in the history (H07). */
+  protected editChanges(h: TicketHistoryEntry): string[] {
+    const { before, after } = h.changeData as {
+      before?: Record<string, string>;
+      after?: Record<string, string>;
+    };
+    if (!before || !after) return [];
+    const fields: [string, string, (v: string) => string][] = [
+      ['title', 'Título', (v) => v],
+      ['priority', 'Prioridad', (v) => this.priorityLabels[v] ?? v],
+      ['description', 'Descripción', (v) => (v.length > 60 ? v.slice(0, 60) + '…' : v)],
+    ];
+    return fields
+      .filter(([k]) => before[k] !== after[k])
+      .map(([k, label, show]) => `${label}: ${show(before[k] ?? '')} → ${show(after[k] ?? '')}`);
+  }
+
+  protected saveEdit(t: Ticket): void {
+    const v = this.editForm.getRawValue();
+    this.run(
+      this.api.update(t, {
+        title: v.title.trim(),
+        description: v.description.trim(),
+        priority: v.priority,
+      }),
+    );
   }
 
   protected resend(t: Ticket): void {

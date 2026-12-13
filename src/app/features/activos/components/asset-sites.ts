@@ -8,7 +8,8 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { forkJoin } from 'rxjs';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { debounceTime, distinctUntilChanged, forkJoin, map, skip, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Page, Problem } from '../../../shared/models/api';
@@ -30,13 +31,28 @@ interface SiteOption {
     @if (canManage() && active()) {
       <fieldset class="card">
         <legend>Sitios del activo</legend>
+        <label>
+          Buscar sitio
+          <input
+            type="search"
+            placeholder="Código o nombre"
+            [value]="query()"
+            (input)="query.set($any($event.target).value)"
+          />
+        </label>
         @for (s of options(); track s.id) {
           <label class="check">
             <input type="checkbox" [checked]="selected().has(s.id)" (change)="toggle(s.id)" />
             <span class="mono">{{ s.siteCode }}</span> {{ s.name }}
           </label>
         } @empty {
-          <p class="muted">No hay sitios activos. Créalos en «Sitios».</p>
+          <p class="muted">
+            {{
+              query()
+                ? 'Ningún sitio coincide con la búsqueda.'
+                : 'No hay sitios activos. Créalos en «Sitios».'
+            }}
+          </p>
         }
         <div class="actions">
           <button type="button" class="primary" [disabled]="saving()" (click)="save()">
@@ -69,7 +85,16 @@ export class AssetSites implements OnInit {
   private readonly base = `${environment.apiBaseUrl}/v1`;
 
   protected readonly canManage = computed(() => this.auth.hasRole('ADMIN'));
-  protected readonly options = signal<SiteOption[]>([]);
+  /** Sites returned by the search (the API returns 100 at most, H09). */
+  private readonly results = signal<SiteOption[]>([]);
+  /** Sites checked so far: they stay visible whatever the search shows. */
+  private readonly pinned = signal<SiteOption[]>([]);
+  protected readonly query = signal('');
+  protected readonly options = computed(() => {
+    const pinned = this.pinned();
+    const ids = new Set(pinned.map((s) => s.id));
+    return [...pinned, ...this.results().filter((s) => !ids.has(s.id))];
+  });
   protected readonly linked = signal<SiteOption[]>([]);
   protected readonly selected = signal(new Set<string>());
   protected readonly saving = signal(false);
@@ -85,24 +110,51 @@ export class AssetSites implements OnInit {
       });
       return;
     }
-    const params = new HttpParams().set('limit', 100).set('offset', 0);
-    forkJoin([
-      linked$,
-      this.http.get<Page<SiteOption>>(`${this.base}/sites`, { params }),
-    ]).subscribe({
-      next: ([linked, all]) => {
+    forkJoin([linked$, this.search('')]).subscribe({
+      next: ([linked, found]) => {
         this.linked.set(linked);
-        this.options.set(all.items);
+        this.pinned.set(linked);
+        this.results.set(found);
         this.selected.set(new Set(linked.map((s) => s.id)));
       },
       error: (p: Problem) => this.error.set(p),
     });
   }
 
+  constructor() {
+    toObservable(this.query)
+      .pipe(
+        skip(1),
+        debounceTime(300),
+        map((q) => q.trim()),
+        distinctUntilChanged(),
+        switchMap((q) => this.search(q)),
+        takeUntilDestroyed(),
+      )
+      .subscribe({
+        next: (found) => this.results.set(found),
+        error: (p: Problem) => this.error.set(p),
+      });
+  }
+
+  private search(q: string) {
+    let params = new HttpParams().set('limit', 100).set('offset', 0);
+    if (q) params = params.set('q', q);
+    return this.http
+      .get<Page<SiteOption>>(`${this.base}/sites`, { params })
+      .pipe(map((p) => p.items));
+  }
+
   protected toggle(id: string): void {
     const next = new Set(this.selected());
     if (next.has(id)) next.delete(id);
-    else next.add(id);
+    else {
+      next.add(id);
+      const site = this.results().find((s) => s.id === id);
+      if (site && !this.pinned().some((s) => s.id === id)) {
+        this.pinned.set([...this.pinned(), site]);
+      }
+    }
     this.selected.set(next);
     this.saved.set(false);
   }
