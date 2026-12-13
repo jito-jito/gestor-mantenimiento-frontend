@@ -115,7 +115,7 @@ const COLUMN_LABELS: Record<string, string> = {
             <tr>
               <td>{{ r.name }}</td>
               <td>{{ typeLabels[r.type] }}</td>
-              <td>{{ fmt(r.updatedAt) }}</td>
+              <td class="nowrap">{{ fmt(r.updatedAt) }}</td>
               <td>
                 <button type="button" class="link" (click)="run(r)">Ver resultados</button>
                 <button type="button" class="link" (click)="deactivate(r)">Dar de baja</button>

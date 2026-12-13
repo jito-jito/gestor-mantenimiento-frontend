@@ -113,7 +113,7 @@ type Tab = 'avisos' | 'cola';
                   }}</span>
                 </td>
                 <td>{{ n.attempts }}</td>
-                <td>{{ fmt(n.createdAt) }}</td>
+                <td class="nowrap">{{ fmt(n.createdAt) }}</td>
                 <td>
                   <button type="button" class="link" (click)="show(n)">Detalle</button>
                   @if (n.status === 'failed' || n.status === 'uncertain' || n.status === 'sent') {
@@ -191,7 +191,7 @@ type Tab = 'avisos' | 'cola';
                 <td>{{ typeLabels[r.notificationType] || r.notificationType }}</td>
                 <td>{{ statusLabels[r.status] || r.status }}</td>
                 <td>{{ r.attempts }}</td>
-                <td>{{ fmt(r.nextAttemptAt) }}</td>
+                <td class="nowrap">{{ fmt(r.nextAttemptAt) }}</td>
                 <td>{{ r.lastError || '—' }}</td>
                 <td>
                   @if (r.status !== 'DELIVERED') {

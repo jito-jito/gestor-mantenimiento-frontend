@@ -98,7 +98,7 @@ const PAGE_SIZE = 50;
         <tbody>
           @for (e of entries(); track e.id) {
             <tr>
-              <td>{{ fmt(e.occurredAt) }}</td>
+              <td class="nowrap">{{ fmt(e.occurredAt) }}</td>
               <td>{{ entityLabels()[e.entity] || e.entity }}</td>
               <td>{{ e.action || e.operation }}</td>
               <td class="mono">{{ e.entityId.slice(0, 8) }}</td>

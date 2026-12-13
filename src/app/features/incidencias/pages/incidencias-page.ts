@@ -91,7 +91,7 @@ type LoadState = 'loading' | 'ready' | 'error';
                     }}</span>
                   </td>
                   <td>{{ t.assignedTechnicianName || 'Sin asignar' }}</td>
-                  <td>{{ fmt(t.createdAt) }}</td>
+                  <td class="nowrap">{{ fmt(t.createdAt) }}</td>
                 </tr>
               } @empty {
                 <tr>

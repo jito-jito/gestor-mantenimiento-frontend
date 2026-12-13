@@ -84,12 +84,19 @@ import { NAV_ITEMS } from './nav-items';
       justify-content: flex-end;
       gap: 16px;
       align-items: center;
-      padding: 12px 24px;
+      padding: 12px 40px;
       background: var(--color-surface);
       border-bottom: 1px solid var(--color-border);
     }
     .content {
-      padding: 24px;
+      padding: 32px 40px 48px;
+      width: 100%;
+      max-width: 1440px;
+    }
+    @media (max-width: 720px) {
+      .content {
+        padding: 20px 16px 32px;
+      }
     }
     @media (max-width: 720px) {
       .shell {

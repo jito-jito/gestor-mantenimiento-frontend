@@ -62,7 +62,7 @@ import {
               <td>{{ d.title }}</td>
               <td class="mono">{{ d.fileName }}</td>
               <td>{{ size(d.sizeBytes) }}</td>
-              <td>{{ fmt(d.createdAt) }}</td>
+              <td class="nowrap">{{ fmt(d.createdAt) }}</td>
               <td>
                 <button type="button" class="link" (click)="download(d)">Descargar</button>
                 @if (canManage()) {

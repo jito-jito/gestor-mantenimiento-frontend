@@ -90,7 +90,7 @@ const PRIORITY_ORDER: Record<string, number> = { EMERGENCY: 0, URGENT: 1, NORMAL
               <td>
                 <span class="chip" [attr.data-ticket]="t.status">{{ ticketLabels[t.status] }}</span>
               </td>
-              <td>{{ fmt(t.createdAt) }}</td>
+              <td class="nowrap">{{ fmt(t.createdAt) }}</td>
             </tr>
           } @empty {
             <tr>

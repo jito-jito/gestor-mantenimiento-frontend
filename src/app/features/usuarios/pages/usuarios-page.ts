@@ -107,7 +107,7 @@ type LoadState = 'loading' | 'ready' | 'error';
                   <td>{{ u.email }}</td>
                   <td>{{ roleLabels[u.role] }}</td>
                   <td>{{ u.entraOid ? 'Vinculada' : 'Pendiente de primer ingreso' }}</td>
-                  <td>{{ fmt(u.createdAt) }}</td>
+                  <td class="nowrap">{{ fmt(u.createdAt) }}</td>
                   <td>
                     <button type="button" class="link" (click)="openForm(u)">Editar</button>
                     <button type="button" class="link" (click)="startDeactivate(u)">
