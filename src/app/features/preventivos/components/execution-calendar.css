@@ -1,0 +1,174 @@
+/* Loaded with the preventive feature only (lazy), not in the initial bundle. */
+@import '../../../../../node_modules/angular-calendar/css/angular-calendar.css';
+
+/* RF-07 calendar: angular-calendar month view with the app's tokens. */
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+}
+.cal-frame {
+  overflow-x: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(23, 25, 28, 0.04);
+}
+.cal-month-view {
+  min-width: 640px;
+  font-family: var(--font-body);
+}
+.cal-month-view .cal-header {
+  background: #fafaf8;
+  border-bottom: 1px solid var(--color-border);
+}
+.cal-month-view .cal-header .cal-cell {
+  padding: 10px 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cal-month-view .cal-days {
+  border: 0;
+}
+.cal-month-view .cal-days .cal-cell-row {
+  border-bottom-color: var(--color-border);
+}
+.cal-month-view .cal-day-cell {
+  min-height: 96px;
+}
+.cal-month-view .cal-day-cell:not(:last-child) {
+  border-right-color: var(--color-border);
+}
+.cal-month-view .cal-day-number {
+  font-family: var(--font-title);
+  font-size: 1rem;
+  opacity: 0.85;
+  margin: 10px 12px 0 0;
+}
+.cal-month-view .cal-day-cell.cal-out-month .cal-day-number {
+  opacity: 0.3;
+}
+.cal-month-view .cal-day-cell.cal-today {
+  background: #fff7ed;
+}
+.cal-month-view .cal-day-cell.cal-today .cal-day-number {
+  font-size: 1rem;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+.cal-month-view .cal-cell-row .cal-cell:hover,
+.cal-month-view .cal-cell.cal-has-events.cal-open {
+  background: #f6f6f3;
+}
+.cal-month-view .cal-day-badge {
+  background: var(--color-sidebar);
+  margin: 12px 0 0 12px;
+}
+.cal-month-view .cal-event {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+  border-style: solid;
+}
+.cal-month-view .cal-open-day-events {
+  background: var(--color-sidebar);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.4);
+  padding: 12px 20px;
+}
+.cal-month-view .cal-open-day-events > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.cal-month-view .cal-open-day-events .cal-event {
+  top: 0;
+  margin-right: 0;
+}
+.cal-month-view .cal-open-day-events .cal-event-title {
+  color: #fff;
+  text-decoration: underline;
+}
+
+/* Custom day cell: number and up to three executions as links coloured by status. */
+.cal-month-view .cell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0 8px 8px;
+}
+.cal-month-view .cell .cal-day-number {
+  align-self: flex-end;
+  margin: 8px 4px 6px 0;
+}
+.cal-month-view .cell-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.cal-month-view .cell-event {
+  display: block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border-left: 3px solid currentColor;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: #eceef1;
+  color: #3e4550;
+}
+.cal-month-view .cell-event:hover {
+  text-decoration: underline;
+}
+.cal-month-view .cell-event[data-exec='IN_PROGRESS'] {
+  background: #e0f2fe;
+  color: #075985;
+}
+.cal-month-view .cell-event[data-exec='DONE'] {
+  background: #e3f4ea;
+  color: #166534;
+}
+.cal-month-view .cell-event[data-exec='OVERDUE'] {
+  background: #fde8e7;
+  color: #a11a12;
+}
+.cal-month-view .cell-event[data-exec='CANCELLED'] {
+  background: #eceef1;
+  color: #4b5563;
+  text-decoration: line-through;
+}
+.cal-month-view .cell-more {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--color-link);
+  cursor: pointer;
+}
+.cal-month-view .cal-day-cell.cal-out-month .cell-event {
+  opacity: 0.5;
+}
+.cal-month-view .cal-day-cell.cal-weekend .cal-day-number {
+  color: var(--color-text-muted);
+}
+.cal-month-view .cal-day-cell.cal-today .cal-day-number {
+  color: var(--color-accent);
+}
+.cal-month-view .cal-day-cell {
+  min-height: 112px;
+}
+/* Equal columns: the long event titles must not widen their day. */
+.cal-month-view .cal-cell-row .cal-cell,
+.cal-month-view .cal-header .cal-cell {
+  flex: 1 1 0;
+  min-width: 0;
+}

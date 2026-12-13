@@ -18,6 +18,8 @@
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@azure/msal-browser": "5.31.2",
+    "angular-calendar": "0.32.2",
+    "date-fns": "4.1.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -33,5 +35,8 @@
   "engines": {
     "node": ">=24",
     "npm": ">=11"
+  },
+  "scarfSettings": {
+    "enabled": false
   }
 }

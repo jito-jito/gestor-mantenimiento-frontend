@@ -7,9 +7,13 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { Problem } from '../../../shared/models/api';
 import { EXECUTION_STATUS_LABELS } from '../../../shared/models/labels';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
-import { addDays, dateCl, todayCl } from '../../../shared/utils/format';
+import { dateCl, todayCl } from '../../../shared/utils/format';
 import { PreventiveApi } from '../data-access/preventive-api';
 import { ExecutionStatus, Option, PreventiveExecution, PreventivePlan } from '../models/preventive';
+import { ExecutionCalendar } from '../components/execution-calendar';
+import { DateAdapter, provideCalendar } from 'angular-calendar';
+import { adapterFactory } from 'angular-calendar/date-adapters/date-fns';
+import { addMonths, endOfMonth, endOfWeek, format, startOfMonth, startOfWeek } from 'date-fns';
 
 type Tab = 'calendario' | 'planes';
 
@@ -19,7 +23,8 @@ type Tab = 'calendario' | 'planes';
  */
 @Component({
   selector: 'app-preventivos-page',
-  imports: [ReactiveFormsModule, RouterLink, ProblemAlert],
+  imports: [ReactiveFormsModule, RouterLink, ProblemAlert, ExecutionCalendar],
+  providers: [provideCalendar({ provide: DateAdapter, useFactory: adapterFactory })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">
@@ -46,42 +51,65 @@ type Tab = 'calendario' | 'planes';
     <app-problem-alert [problem]="error()" />
 
     @if (tab() === 'calendario') {
-      <form class="toolbar" [formGroup]="range" (ngSubmit)="loadExecutions()" aria-label="Rango">
-        <label>Desde <input type="date" formControlName="from" /></label>
-        <label>Hasta <input type="date" formControlName="to" /></label>
-        <label>
-          Estado
-          <select formControlName="status" (change)="loadExecutions()">
-            <option value="">Todos</option>
-            @for (s of statuses; track s) {
-              <option [value]="s">{{ statusLabels[s] }}</option>
-            }
-          </select>
-        </label>
+      <form class="toolbar" [formGroup]="range" aria-label="Filtros del calendario">
+        <div class="segmented" role="group" aria-label="Vista">
+          <button type="button" [attr.aria-pressed]="view() === 'mes'" (click)="view.set('mes')">
+            Mes
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="view() === 'lista'"
+            (click)="view.set('lista')"
+          >
+            Lista
+          </button>
+        </div>
+        <label class="sr-only" for="exec-status">Estado</label>
+        <select id="exec-status" formControlName="status" (change)="loadExecutions()">
+          <option value="">Todos los estados</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ statusLabels[s] }}</option>
+          }
+        </select>
         @if (isTechnician()) {
           <label class="check"
             ><input type="checkbox" formControlName="mine" (change)="loadExecutions()" /> Solo
             mías</label
           >
         }
-        <button type="submit">Ver</button>
       </form>
-      @for (day of days(); track day.date) {
-        <section>
-          <h2>{{ dateLabel(day.date) }}</h2>
-          <ul class="timeline">
-            @for (e of day.items; track e.id) {
-              <li>
-                <a [routerLink]="['/preventivos/ejecuciones', e.id]">{{ e.planName }}</a>
-                · <span class="mono">{{ e.assetCode }}</span> {{ e.assetName }} ·
-                {{ e.technicianName || '—' }}
-                <span class="chip" [attr.data-exec]="e.status">{{ statusLabels[e.status] }}</span>
-              </li>
-            }
-          </ul>
-        </section>
-      } @empty {
-        <p class="muted">No hay ejecuciones en ese rango.</p>
+      @if (view() === 'mes') {
+        <app-execution-calendar
+          [executions]="executions()"
+          [viewDate]="viewDate()"
+          (viewDateChange)="changeMonth($event)"
+        />
+      } @else {
+        <div class="cal-toolbar">
+          <div class="cal-nav" role="group" aria-label="Cambiar mes">
+            <button type="button" aria-label="Mes anterior" (click)="shiftMonth(-1)">‹</button>
+            <button type="button" (click)="changeMonth(today())">Hoy</button>
+            <button type="button" aria-label="Mes siguiente" (click)="shiftMonth(1)">›</button>
+          </div>
+          <h2 class="cal-title">{{ monthLabel() }}</h2>
+        </div>
+        @for (day of days(); track day.date) {
+          <section>
+            <h2>{{ dateLabel(day.date) }}</h2>
+            <ul class="timeline">
+              @for (e of day.items; track e.id) {
+                <li>
+                  <a [routerLink]="['/preventivos/ejecuciones', e.id]">{{ e.planName }}</a>
+                  · <span class="mono">{{ e.assetCode }}</span> {{ e.assetName }} ·
+                  {{ e.technicianName || '—' }}
+                  <span class="chip" [attr.data-exec]="e.status">{{ statusLabels[e.status] }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        } @empty {
+          <p class="muted">No hay ejecuciones en este mes.</p>
+        }
       }
     } @else {
       @if (isAdmin()) {
@@ -206,6 +234,12 @@ export class PreventivosPage {
   protected readonly isTechnician = computed(() => this.auth.hasRole('TECHNICIAN'));
 
   protected readonly tab = signal<Tab>('calendario');
+  /** Month grid (default) or the same month as a list, handier on a phone. */
+  protected readonly view = signal<'mes' | 'lista'>('mes');
+  protected readonly viewDate = signal(new Date());
+  protected readonly monthLabel = computed(() =>
+    this.viewDate().toLocaleDateString('es-CL', { month: 'long', year: 'numeric' }),
+  );
   protected readonly executions = signal<PreventiveExecution[]>([]);
   protected readonly days = computed(() => {
     const groups = new Map<string, PreventiveExecution[]>();
@@ -226,8 +260,6 @@ export class PreventivosPage {
   protected readonly editing = signal<PreventivePlan | null>(null);
 
   protected readonly range = this.fb.group({
-    from: [addDays(todayCl(), -7)],
-    to: [addDays(todayCl(), 30)],
     status: this.fb.control<ExecutionStatus | ''>(''),
     mine: [false],
   });
@@ -258,15 +290,28 @@ export class PreventivosPage {
     this.loadExecutions();
   }
 
+  protected readonly today = () => new Date();
+
+  protected shiftMonth(months: number): void {
+    this.changeMonth(addMonths(this.viewDate(), months));
+  }
+
+  protected changeMonth(date: Date): void {
+    this.viewDate.set(date);
+    this.loadExecutions();
+  }
+
+  /** Loads the whole month grid (Monday of the first week to Sunday of the last one). */
   protected loadExecutions(): void {
     const r = this.range.getRawValue();
+    const month = this.viewDate();
+    const from = format(startOfWeek(startOfMonth(month), { weekStartsOn: 1 }), 'yyyy-MM-dd');
+    const to = format(endOfWeek(endOfMonth(month), { weekStartsOn: 1 }), 'yyyy-MM-dd');
     this.error.set(null);
-    this.api
-      .executions({ from: r.from, to: r.to, status: r.status || undefined, mine: r.mine })
-      .subscribe({
-        next: (e) => this.executions.set(e),
-        error: (p: Problem) => this.error.set(p),
-      });
+    this.api.executions({ from, to, status: r.status || undefined, mine: r.mine }).subscribe({
+      next: (e) => this.executions.set(e),
+      error: (p: Problem) => this.error.set(p),
+    });
   }
 
   protected openPlans(): void {

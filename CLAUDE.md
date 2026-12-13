@@ -42,7 +42,7 @@ Los repos están en GitHub con el prefijo `gestor-mantenimiento-`; en el resto d
 
 Antes de agregar una dependencia nueva, justifícala aquí. Fija versiones exactas en `package.json`.
 
-**Estado actual:** está instalado lo de Angular base, Vitest, Prettier y MSAL. Tailwind, Angular CDK, MSW, ECharts, ESLint y Playwright son el stack objetivo y se agregan cuando el feature que los usa entra. Los tokens del mockup viven por ahora como variables CSS en `src/styles.css`.
+**Estado actual:** está instalado lo de Angular base, Vitest, Prettier y MSAL, más `angular-calendar` 0.32 con `date-fns` 4 para la vista mensual de mantenimiento preventivo (RF-07): calendario accesible y mantenido, compatible con Angular 22 y sin depender de animaciones. Su CSS se carga solo con ese feature (`execution-calendar.css`) y la telemetría de instalación (`@scarf/scarf`) está desactivada en `package.json`. Tailwind, Angular CDK, MSW, ECharts, ESLint y Playwright son el stack objetivo y se agregan cuando el feature que los usa entra. Los tokens del mockup viven por ahora como variables CSS en `src/styles.css`.
 
 ## Arquitectura del frontend
 
