@@ -113,6 +113,8 @@ import { NAV_ITEMS } from './nav-items';
     @media (max-width: 720px) {
       .shell {
         grid-template-columns: 1fr;
+        /* The bar keeps its height on short pages; the page takes the rest. */
+        grid-template-rows: auto 1fr;
       }
       .sidebar {
         position: sticky;
