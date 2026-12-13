@@ -5,12 +5,13 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { Problem } from '../../../shared/models/api';
 import { AssetsApi } from '../data-access/assets-api';
 import { ASSET_STATUS_LABELS, Asset, AssetStatus } from '../models/asset';
+import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
 @Component({
   selector: 'app-activos-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ResponsiveTable, ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './activos-page.html',
 })

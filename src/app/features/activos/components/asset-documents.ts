@@ -18,11 +18,12 @@ import {
   DOCUMENT_MAX_BYTES,
   DocumentsApi,
 } from '../data-access/documents-api';
+import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
 /** RF-09: documents of an asset. Every role downloads; ADMIN uploads, renames and deactivates. */
 @Component({
   selector: 'app-asset-documents',
-  imports: [ReactiveFormsModule, ProblemAlert],
+  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (canManage() && active()) {

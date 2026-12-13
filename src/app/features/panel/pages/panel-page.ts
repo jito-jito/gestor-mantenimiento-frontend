@@ -8,6 +8,7 @@ import { PRIORITY_LABELS, TICKET_STATUS_LABELS } from '../../../shared/models/la
 import { ReportSummary, ReportSummaryView } from '../../../shared/reports/report-summary';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { dateTimeCl } from '../../../shared/utils/format';
+import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
 interface QueueTicket {
   id: string;
@@ -26,7 +27,7 @@ const PRIORITY_ORDER: Record<string, number> = { EMERGENCY: 0, URGENT: 1, NORMAL
 /** ADMIN home: what needs a decision now (unassigned and pending approval) and the last 30 days. */
 @Component({
   selector: 'app-panel-page',
-  imports: [RouterLink, ProblemAlert, ReportSummaryView],
+  imports: [ResponsiveTable, RouterLink, ProblemAlert, ReportSummaryView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">

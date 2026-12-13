@@ -14,6 +14,7 @@ import { ExecutionCalendar } from '../components/execution-calendar';
 import { DateAdapter, provideCalendar } from 'angular-calendar';
 import { adapterFactory } from 'angular-calendar/date-adapters/date-fns';
 import { addMonths, endOfMonth, endOfWeek, format, startOfMonth, startOfWeek } from 'date-fns';
+import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
 type Tab = 'calendario' | 'planes';
 
@@ -23,7 +24,7 @@ type Tab = 'calendario' | 'planes';
  */
 @Component({
   selector: 'app-preventivos-page',
-  imports: [ReactiveFormsModule, RouterLink, ProblemAlert, ExecutionCalendar],
+  imports: [ResponsiveTable, ReactiveFormsModule, RouterLink, ProblemAlert, ExecutionCalendar],
   providers: [provideCalendar({ provide: DateAdapter, useFactory: adapterFactory })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

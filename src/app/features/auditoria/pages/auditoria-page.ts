@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { Page, Problem } from '../../../shared/models/api';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { dateTimeCl } from '../../../shared/utils/format';
+import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
 /** One audited change, as returned by /v1/audit/assets (Asset) or /v1/audit/tickets (Maintenance). */
 interface AuditEntry {
@@ -48,7 +49,7 @@ const PAGE_SIZE = 50;
 /** Read-only audit trail of both schemas, newest first (ADMIN and AUDITOR). */
 @Component({
   selector: 'app-auditoria-page',
-  imports: [ReactiveFormsModule, ProblemAlert],
+  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header"><h1>Auditoría</h1></header>

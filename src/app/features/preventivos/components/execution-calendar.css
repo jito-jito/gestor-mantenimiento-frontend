@@ -180,3 +180,69 @@
 .cal-month-view .cell-events {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* Weekday names: full on desktop, two letters on phones. */
+.cal-month-view .day-short {
+  display: none;
+}
+
+/* Phones: the month fits the screen; each day shows dots (one per execution, coloured by status)
+   and a tap opens the day's executions below its week. */
+@media (max-width: 720px) {
+  .cal-legend {
+    margin: 0;
+  }
+  .cal-month-view {
+    min-width: 0;
+  }
+  .cal-month-view .day-long {
+    display: none;
+  }
+  .cal-month-view .day-short {
+    display: inline;
+  }
+  .cal-month-view .cal-header .cal-cell {
+    padding: 8px 0;
+    letter-spacing: 0;
+  }
+  .cal-month-view .cal-day-cell {
+    min-height: 64px;
+  }
+  .cal-month-view .cell {
+    padding: 0 4px 6px;
+    align-items: center;
+  }
+  .cal-month-view .cell .cal-day-number {
+    align-self: center;
+    margin: 6px 0 4px;
+    font-size: 0.9rem;
+  }
+  .cal-month-view .cell-events {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px;
+  }
+  .cal-month-view .cell-event {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    font-size: 0;
+    background: currentColor;
+    pointer-events: none;
+  }
+  .cal-month-view .cell-event[data-exec] {
+    background: currentColor;
+  }
+  .cal-month-view .cell-more {
+    display: none;
+  }
+  .cal-month-view .cal-open-day-events {
+    padding: 8px 16px;
+  }
+  .cal-month-view .cal-open-day-events > div {
+    min-height: 44px;
+  }
+}

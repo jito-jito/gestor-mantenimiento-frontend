@@ -138,7 +138,7 @@ Después del login se redirige al inicio de cada rol: ADMIN → `/panel`, TECHNI
   - Contraste de 4,5:1 o más y objetivos táctiles de 44 px o más.
   - Elementos nativos (`button`, `a`, `label`) y foco visible.
   - Tablas con `th` y `overflow-x` en pantallas angostas.
-- Responsivo: escritorio primero. A ancho de teléfono el menú lateral se apila y las tablas hacen scroll. No hay app móvil nativa ni modo offline (fuera de alcance).
+- Responsivo: escritorio primero; los ajustes de teléfono van en `@media (max-width: 720px)` y no cambian el escritorio. En teléfono el menú lateral se pliega tras el botón «Menú», cada tabla pasa a una tarjeta por fila (`ResponsiveTable` en `shared/ui` pone el nombre de la columna en `data-label`; impórtalo en todo componente con una tabla de datos), los filtros y botones principales ocupan el ancho y el calendario muestra puntos por ejecución. No hay app móvil nativa ni modo offline (fuera de alcance).
 - Textos de la UI en español de Chile. Código, nombres de archivos, identificadores y commits en inglés. Las etiquetas visibles se mapean desde los enums de la API (`URGENT` → «Urgente»).
 
 ## Pruebas

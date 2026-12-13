@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { PRIORITY_LABELS, TICKET_STATUS_LABELS } from '../models/labels';
 import { dateCl, minutesLabel } from '../utils/format';
+import { ResponsiveTable } from '../ui/responsive-table';
 
 /** GET /v1/reports/summary (Maintenance Service, RF-04). */
 export interface ReportSummary {
@@ -25,6 +26,7 @@ export interface ReportSummary {
  */
 @Component({
   selector: 'app-report-summary',
+  imports: [ResponsiveTable],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let s = summary();

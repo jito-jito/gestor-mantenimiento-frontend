@@ -151,6 +151,7 @@ label {
 }
 
 .table-wrap {
+  position: relative; /* keeps .sr-only headers inside the scroll box (they widened phone pages) */
   overflow-x: auto;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -235,6 +236,9 @@ td:last-child:has(button) {
   width: 1px;
   height: 1px;
   overflow: hidden;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
@@ -505,4 +509,137 @@ h2.cal-title {
   margin: 0;
   text-transform: capitalize;
   min-width: 180px;
+}
+
+/*
+ * Phones (720 px or less). Desktop stays as above; these rules only rearrange for a narrow screen.
+ * Tables marked by ResponsiveTable (shared/ui) turn into one card per row with the column name
+ * before each value; the first cell (code, date or name) heads the card.
+ */
+@media (max-width: 720px) {
+  h1 {
+    font-size: 1.35rem;
+  }
+  h2 {
+    margin-top: 24px;
+  }
+  .page-header {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px 8px;
+  }
+  .page-header > h1 {
+    flex: 1 1 100%;
+  }
+  .page-header > button,
+  .page-header > a.button {
+    justify-content: center;
+    width: 100%;
+  }
+  .card {
+    padding: 16px;
+  }
+  .toolbar > :not(.sr-only),
+  .toolbar input,
+  .toolbar select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .toolbar > .segmented {
+    display: flex;
+  }
+  .segmented button {
+    flex: 1 1 0;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+  .actions > button,
+  .actions > a.button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs button {
+    flex: none;
+  }
+  .report-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bars li {
+    grid-template-columns: minmax(0, 45%) 1fr auto;
+  }
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .timeline {
+    padding: 4px 16px;
+  }
+  .cal-toolbar {
+    gap: 12px;
+  }
+  h2.cal-title {
+    min-width: 0;
+  }
+
+  table[data-stack],
+  table[data-stack] tbody,
+  table[data-stack] tr,
+  table[data-stack] td {
+    display: block;
+  }
+  table[data-stack] thead {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  table[data-stack] tbody tr {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  table[data-stack] tbody tr:last-child {
+    border-bottom: 0;
+  }
+  table[data-stack] tbody tr:hover td {
+    background: none;
+  }
+  table[data-stack] td {
+    position: relative;
+    padding: 3px 0 3px calc(36% + 12px);
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  table[data-stack] td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: 5px;
+    width: 36%;
+    color: var(--color-text-muted);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+  }
+  table[data-stack] td:first-child,
+  table[data-stack] td[data-label=''] {
+    padding-left: 0;
+  }
+  table[data-stack] td:first-child {
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  table[data-stack] td:first-child::before,
+  table[data-stack] td[data-label='']::before {
+    content: none;
+  }
+  table[data-stack] td[data-label='']:not(:first-child):has(button, a) {
+    margin-top: 8px;
+  }
 }

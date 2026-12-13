@@ -7,6 +7,7 @@ import {
   input,
   output,
   signal,
+  DestroyRef,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -100,6 +101,17 @@ export function localDate(value: string): Date {
         }
       </ul>
     </div>
+    <ng-template #header let-days="days">
+      <div class="cal-cell-row cal-header" role="row">
+        @for (d of days; track d.date.toISOString()) {
+          @let name = d.date | calendarDate: 'monthViewColumnHeader' : 'es-CL';
+          <div class="cal-cell" [class.cal-weekend]="d.isWeekend" role="columnheader">
+            <span class="day-long">{{ name }}</span>
+            <span class="day-short" aria-hidden="true">{{ name.slice(0, 2) }}</span>
+          </div>
+        }
+      </div>
+    </ng-template>
     <ng-template #cell let-day="day">
       <div class="cell">
         <span class="cal-day-number">{{
@@ -129,6 +141,7 @@ export function localDate(value: string): Date {
         [viewDate]="viewDate()"
         [events]="events()"
         [cellTemplate]="cell"
+        [headerTemplate]="header"
         [activeDayIsOpen]="openDay() !== null"
         [activeDay]="openDay() ?? viewDate()"
         [weekStartsOn]="1"
@@ -148,6 +161,11 @@ export class ExecutionCalendar {
   protected readonly view = CalendarView.Month;
   /** Executions shown inside a day cell; the rest open below the week with a click on the day. */
   protected readonly maxPerDay = 3;
+  /**
+   * Phones show each execution as a dot (execution-calendar.css); a tap on a day with executions
+   * opens its list below the week, where each one is a link.
+   */
+  protected readonly compact = signal(false);
   /** Day whose full list is open below its week (only days with more than maxPerDay). */
   protected readonly openDay = signal<Date | null>(null);
 
@@ -166,6 +184,17 @@ export class ExecutionCalendar {
     })),
   );
 
+  constructor() {
+    const media = window.matchMedia('(max-width: 720px)');
+    const update = () => {
+      this.compact.set(media.matches);
+      this.openDay.set(null);
+    };
+    update();
+    media.addEventListener('change', update);
+    inject(DestroyRef).onDestroy(() => media.removeEventListener('change', update));
+  }
+
   protected changeMonth(date: Date): void {
     this.openDay.set(null);
     this.viewDateChange.emit(date);
@@ -173,7 +202,8 @@ export class ExecutionCalendar {
 
   protected dayClicked(day: CalendarMonthViewDay): void {
     const open = this.openDay();
-    const busy = day.events.length > this.maxPerDay && isSameMonth(day.date, this.viewDate());
+    const limit = this.compact() ? 0 : this.maxPerDay;
+    const busy = day.events.length > limit && isSameMonth(day.date, this.viewDate());
     this.openDay.set(!busy || (open && isSameDay(open, day.date)) ? null : day.date);
   }
 

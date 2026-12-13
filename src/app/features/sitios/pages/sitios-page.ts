@@ -5,13 +5,14 @@ import { Problem } from '../../../shared/models/api';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { SitesApi } from '../data-access/sites-api';
 import { Site, SiteAsset } from '../models/site';
+import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
 /** RF-10: sites catalog. ADMIN manages; TECHNICIAN consults. */
 @Component({
   selector: 'app-sitios-page',
-  imports: [ReactiveFormsModule, ProblemAlert],
+  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">

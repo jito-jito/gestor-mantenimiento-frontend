@@ -5,13 +5,14 @@ import { Problem } from '../../../shared/models/api';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { SparePartsApi } from '../data-access/spare-parts-api';
 import { SparePart } from '../models/spare-part';
+import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
 /** RF-08: spare parts and supplies with stock and minimum stock. ADMIN manages; TECHNICIAN consults. */
 @Component({
   selector: 'app-repuestos-page',
-  imports: [ReactiveFormsModule, ProblemAlert],
+  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">

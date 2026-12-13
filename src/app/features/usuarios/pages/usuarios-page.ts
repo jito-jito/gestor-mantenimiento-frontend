@@ -5,6 +5,7 @@ import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { dateTimeCl } from '../../../shared/utils/format';
 import { UsersApi } from '../data-access/users-api';
 import { CreatedUser, PlatformUser } from '../models/user';
+import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -16,7 +17,7 @@ type LoadState = 'loading' | 'ready' | 'error';
  */
 @Component({
   selector: 'app-usuarios-page',
-  imports: [ReactiveFormsModule, ProblemAlert],
+  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">

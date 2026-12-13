@@ -7,6 +7,7 @@ import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { dateTimeCl } from '../../../shared/utils/format';
 import { NoticesApi } from '../data-access/notices-api';
 import { Notification, NotificationStatus, NoticeRequest } from '../models/notice';
+import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
 type Tab = 'avisos' | 'cola';
 
@@ -16,7 +17,7 @@ type Tab = 'avisos' | 'cola';
  */
 @Component({
   selector: 'app-avisos-page',
-  imports: [ReactiveFormsModule, ProblemAlert],
+  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">

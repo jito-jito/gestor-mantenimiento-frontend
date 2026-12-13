@@ -7,6 +7,7 @@ import { PRIORITY_LABELS, TICKET_STATUS_LABELS } from '../../../shared/models/la
 import { ReportSummary, ReportSummaryView } from '../../../shared/reports/report-summary';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { addDays, dateTimeCl, todayCl } from '../../../shared/utils/format';
+import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
 type ReportType =
   | 'FAILURES_BY_ASSET'
@@ -58,7 +59,7 @@ const COLUMN_LABELS: Record<string, string> = {
 /** RF-04: indicators for a period and saved report definitions (ADMIN and AUDITOR). */
 @Component({
   selector: 'app-reportes-page',
-  imports: [ReactiveFormsModule, ProblemAlert, ReportSummaryView],
+  imports: [ResponsiveTable, ReactiveFormsModule, ProblemAlert, ReportSummaryView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header"><h1>Reportes e indicadores</h1></header>

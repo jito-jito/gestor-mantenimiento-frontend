@@ -11,6 +11,7 @@ import {
 } from '../../../shared/models/labels';
 import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { addDays, dateCl, dateTimeCl, todayCl } from '../../../shared/utils/format';
+import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
 interface MyTicket {
   id: string;
@@ -37,7 +38,7 @@ const PRIORITY_ORDER: Record<string, number> = { EMERGENCY: 0, URGENT: 1, NORMAL
 /** Technician home: incidents assigned to me and my preventive work for the next 14 days. */
 @Component({
   selector: 'app-mis-tareas-page',
-  imports: [RouterLink, ProblemAlert],
+  imports: [ResponsiveTable, RouterLink, ProblemAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">

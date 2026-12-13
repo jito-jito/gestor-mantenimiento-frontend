@@ -8,6 +8,7 @@ import { ProblemAlert } from '../../../shared/ui/problem-alert';
 import { dateTimeCl } from '../../../shared/utils/format';
 import { TicketsApi } from '../data-access/tickets-api';
 import { Ticket, TicketPriority, TicketStatus } from '../models/ticket';
+import { ResponsiveTable } from '../../../shared/ui/responsive-table';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -17,7 +18,7 @@ type LoadState = 'loading' | 'ready' | 'error';
  */
 @Component({
   selector: 'app-incidencias-page',
-  imports: [ReactiveFormsModule, RouterLink, ProblemAlert],
+  imports: [ResponsiveTable, ReactiveFormsModule, RouterLink, ProblemAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-header">

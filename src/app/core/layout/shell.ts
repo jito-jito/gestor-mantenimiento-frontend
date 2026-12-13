@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { ROLE_LABELS } from '../../shared/models/api';
 import { NAV_ITEMS } from './nav-items';
@@ -10,9 +12,20 @@ import { NAV_ITEMS } from './nav-items';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="shell">
-      <nav class="sidebar" aria-label="Menú principal">
-        <p class="brand">Gestor de Mantenimiento</p>
-        <ul>
+      <nav class="sidebar" [class.open]="menuOpen()" aria-label="Menú principal">
+        <div class="bar">
+          <p class="brand">Gestor de Mantenimiento</p>
+          <button
+            type="button"
+            class="menu-toggle"
+            aria-controls="main-menu"
+            [attr.aria-expanded]="menuOpen()"
+            (click)="menuOpen.set(!menuOpen())"
+          >
+            {{ menuOpen() ? 'Cerrar' : 'Menú' }}
+          </button>
+        </div>
+        <ul id="main-menu">
           @for (item of items(); track item.path) {
             <li>
               <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{
@@ -25,7 +38,7 @@ import { NAV_ITEMS } from './nav-items';
       <div class="main">
         <header class="topbar">
           @if (auth.user(); as user) {
-            <span>{{ user.displayName }} · {{ roleLabel() }}</span>
+            <span class="who">{{ user.displayName }} · {{ roleLabel() }}</span>
             <button type="button" class="link" (click)="signOut()">Cerrar sesión</button>
           }
         </header>
@@ -93,14 +106,62 @@ import { NAV_ITEMS } from './nav-items';
       width: 100%;
       max-width: 1440px;
     }
-    @media (max-width: 720px) {
-      .content {
-        padding: 20px 16px 32px;
-      }
+    .menu-toggle {
+      display: none;
     }
+    /* Phones: the side menu becomes a top bar whose list opens with «Menú». */
     @media (max-width: 720px) {
       .shell {
         grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        padding: 0 16px;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 56px;
+      }
+      .brand {
+        margin: 0;
+      }
+      .menu-toggle {
+        display: inline-flex;
+        align-items: center;
+        background: transparent;
+        border-color: #3a3e44;
+        color: #fff;
+      }
+      ul {
+        display: none;
+        padding: 4px 0 16px;
+        max-height: calc(100vh - 56px);
+        overflow-y: auto;
+      }
+      .sidebar.open ul {
+        display: block;
+      }
+      .topbar {
+        justify-content: space-between;
+        padding: 8px 16px;
+        font-size: 0.85rem;
+      }
+      .who {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .topbar .link {
+        flex: none;
+      }
+      .content {
+        padding: 20px 16px 32px;
       }
     }
   `,
@@ -108,6 +169,17 @@ import { NAV_ITEMS } from './nav-items';
 export class Shell {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  /** Phones only: whether the menu list is open below the top bar. */
+  protected readonly menuOpen = signal(false);
+
+  constructor() {
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.menuOpen.set(false));
+  }
 
   protected readonly items = computed(() => {
     const role = this.auth.role();
