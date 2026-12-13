@@ -95,9 +95,10 @@ export class TicketsApi {
       .pipe(map((p) => p.items.map((a) => ({ id: a.id, label: `${a.assetCode} · ${a.name}` }))));
   }
 
-  /** Active technicians for assignment (ADMIN). */
-  technicianOptions(): Observable<Option[]> {
-    const params = new HttpParams().set('role', 'TECHNICIAN').set('limit', 100).set('offset', 0);
+  /** Active technicians for assignment (ADMIN); `q` searches by name or e-mail (100 at most). */
+  technicianOptions(q?: string): Observable<Option[]> {
+    let params = new HttpParams().set('role', 'TECHNICIAN').set('limit', 100).set('offset', 0);
+    if (q) params = params.set('q', q);
     return this.http
       .get<Page<{ id: string; displayName: string; email: string }>>(`${this.api}/users`, {
         params,

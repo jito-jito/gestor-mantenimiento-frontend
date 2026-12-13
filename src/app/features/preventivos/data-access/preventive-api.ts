@@ -75,8 +75,9 @@ export class PreventiveApi {
       .pipe(map((p) => p.items.map((a) => ({ id: a.id, label: `${a.assetCode} · ${a.name}` }))));
   }
 
-  technicianOptions(): Observable<Option[]> {
-    const params = new HttpParams().set('role', 'TECHNICIAN').set('limit', 100).set('offset', 0);
+  technicianOptions(q?: string): Observable<Option[]> {
+    let params = new HttpParams().set('role', 'TECHNICIAN').set('limit', 100).set('offset', 0);
+    if (q) params = params.set('q', q);
     return this.http
       .get<Page<{ id: string; displayName: string }>>(`${this.api}/users`, { params })
       .pipe(map((p) => p.items.map((u) => ({ id: u.id, label: u.displayName }))));

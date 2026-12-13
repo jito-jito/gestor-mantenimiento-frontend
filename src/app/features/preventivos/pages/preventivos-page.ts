@@ -149,6 +149,10 @@ type Tab = 'calendario' | 'planes';
             </label>
           }
           <label>
+            Buscar técnico
+            <input type="search" [formControl]="techSearch" placeholder="Nombre o correo" />
+          </label>
+          <label>
             Técnico responsable
             <select formControlName="assignedTechnicianId">
               <option value="" disabled>Selecciona un técnico</option>
@@ -275,8 +279,21 @@ export class PreventivosPage {
 
   /** DEF-09: the asset picker shows 100 assets at most; the search box narrows it on the API. */
   protected readonly assetSearch = this.fb.control('');
+  /** H09: same for technicians (the API also returns 100 at most). */
+  protected readonly techSearch = this.fb.control('');
 
   constructor() {
+    this.techSearch.valueChanges
+      .pipe(
+        debounceTime(300),
+        map((q) => q.trim()),
+        switchMap((q) => this.api.technicianOptions(q || undefined)),
+        takeUntilDestroyed(),
+      )
+      .subscribe({
+        next: (t) => this.technicians.set(t),
+        error: (p: Problem) => this.formError.set(p),
+      });
     this.assetSearch.valueChanges
       .pipe(
         debounceTime(300),
@@ -339,9 +356,7 @@ export class PreventivosPage {
       description: plan?.description ?? '',
     });
     if (!this.assets().length) this.assetSearch.setValue('', { emitEvent: true });
-    if (!this.technicians().length) {
-      this.api.technicianOptions().subscribe((t) => this.technicians.set(t));
-    }
+    if (!this.technicians().length) this.techSearch.setValue('', { emitEvent: true });
     this.showForm.set(true);
   }
 

@@ -1,15 +1,17 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   input,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, debounceTime, distinctUntilChanged, map, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Problem } from '../../../shared/models/api';
 import { PRIORITY_LABELS, TICKET_STATUS_LABELS } from '../../../shared/models/labels';
@@ -115,6 +117,10 @@ type Panel = 'assign' | 'submit' | 'reject' | 'cancel' | null;
         @case ('assign') {
           <section class="card" aria-labelledby="assign-title">
             <h2 id="assign-title">Asignar técnico</h2>
+            <label>
+              Buscar técnico
+              <input type="search" [formControl]="techSearch" placeholder="Nombre o correo" />
+            </label>
             <label>
               Técnico
               <select [formControl]="technician">
@@ -281,6 +287,10 @@ export class IncidenciaDetail implements OnInit {
   });
 
   protected readonly technician = this.fb.control('');
+  /** H09: the picker shows 100 technicians at most, so the search box narrows it on the API. */
+  protected readonly techSearch = this.fb.control('');
+  private techStarted = false;
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly note = this.fb.control('', Validators.maxLength(1000));
   protected readonly reason = this.fb.control('', [
     Validators.required,
@@ -313,11 +323,21 @@ export class IncidenciaDetail implements OnInit {
     this.reason.reset('');
     this.note.reset('');
     this.technician.reset(this.ticket()?.assignedTechnicianId ?? '');
-    if (panel === 'assign' && !this.technicians().length) {
-      this.api.technicianOptions().subscribe({
-        next: (o) => this.technicians.set(o),
-        error: (p: Problem) => this.error.set(p),
-      });
+    if (panel === 'assign' && !this.techStarted) {
+      this.techStarted = true;
+      this.techSearch.valueChanges
+        .pipe(
+          startWith(this.techSearch.value),
+          debounceTime(300),
+          map((q) => q.trim()),
+          distinctUntilChanged(),
+          switchMap((q) => this.api.technicianOptions(q || undefined)),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe({
+          next: (o) => this.technicians.set(o),
+          error: (p: Problem) => this.error.set(p),
+        });
     }
     this.panel.set(panel);
   }
