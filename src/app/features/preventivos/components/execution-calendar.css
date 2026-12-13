@@ -172,3 +172,11 @@
   flex: 1 1 0;
   min-width: 0;
 }
+/* Long plan names are cut with «…» inside their day instead of spilling into the next one. */
+.cal-month-view .cell,
+.cal-month-view .cell-events li {
+  min-width: 0;
+}
+.cal-month-view .cell-events {
+  grid-template-columns: minmax(0, 1fr);
+}
